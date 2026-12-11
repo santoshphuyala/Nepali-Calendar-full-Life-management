@@ -29,9 +29,9 @@ async function renderCustomTypes() {
         <div class="custom-type-tabs">
             ${types.map(type => `
                 <button class="custom-type-tab ${selectedCustomTypeId === type.id ? 'active' : ''}" 
-                        onclick="selectCustomType(${type.id})">
-                    ${type.icon || '📋'} ${type.name} 
-                    <button class="type-delete-btn" onclick="event.stopPropagation(); deleteCustomType(${type.id})">×</button>
+                        onclick="selectCustomType(${Number(type.id)})">
+                    ${escapeHtml(type.icon || '📋')} ${escapeHtml(type.name)} 
+                    <button class="type-delete-btn" onclick="event.stopPropagation(); deleteCustomType(${Number(type.id)})">×</button>
                 </button>
             `).join('')}
         </div>
@@ -61,16 +61,16 @@ function showCustomTypeForm(type = null) {
         <form id="customTypeForm">
             <div class="form-group">
                 <label>Type Name</label>
-                <input type="text" id="customTypeName" value="${type ? type.name : ''}" 
+                <input type="text" id="customTypeName" value="${escapeHtml(type ? type.name : '')}" 
                        placeholder="e.g., Books, Recipes, Contacts" required>
             </div>
             <div class="form-group">
                 <label>Icon (Emoji)</label>
-                <input type="text" id="customTypeIcon" value="${type ? type.icon : '📋'}" maxlength="2">
+                <input type="text" id="customTypeIcon" value="${escapeHtml(type ? type.icon : '📋')}" maxlength="2">
             </div>
             <div class="form-group">
                 <label>Fields (comma-separated)</label>
-                <input type="text" id="customTypeFields" value="${type ? type.fields.join(', ') : ''}" 
+                <input type="text" id="customTypeFields" value="${escapeHtml(type ? type.fields.join(', ') : '')}" 
                        placeholder="e.g., Title, Author, Year" required>
                 <small>Enter field names separated by commas</small>
             </div>
@@ -157,10 +157,10 @@ async function renderCustomItems(typeId) {
 
     let html = `
         <div class="custom-items-header">
-            <h3>${type.icon} ${type.name}</h3>
+            <h3>${escapeHtml(type.icon)} ${escapeHtml(type.name)}</h3>
             <div>
-                <button class="btn-secondary" onclick='showCustomTypeForm(${JSON.stringify(type).replace(/'/g, "&apos;")})'>✏️ Edit Type</button>
-                <button class="btn-primary" onclick="showCustomItemForm(${typeId})">+ Add ${type.name}</button>
+                <button class="btn-secondary" onclick='showCustomTypeForm(${safeJsonStringify(type)})'>✏️ Edit Type</button>
+                <button class="btn-primary" onclick="showCustomItemForm(${Number(typeId)})">+ Add ${escapeHtml(type.name)}</button>
             </div>
         </div>
 
@@ -168,7 +168,7 @@ async function renderCustomItems(typeId) {
     `;
 
     if (items.length === 0) {
-        html += `<div class="loading">No ${type.name.toLowerCase()} added yet</div>`;
+        html += `<div class="loading">No ${escapeHtml(type.name.toLowerCase())} added yet</div>`;
     } else {
         items.forEach(item => {
             html += `
@@ -176,14 +176,14 @@ async function renderCustomItems(typeId) {
                     <div class="custom-item-content">
                         ${type.fields.map(field => `
                             <div class="custom-field">
-                                <span class="field-label">${field}:</span>
-                                <span class="field-value">${item.data[field] || 'N/A'}</span>
+                                <span class="field-label">${escapeHtml(field)}:</span>
+                                <span class="field-value">${escapeHtml(item.data[field] || 'N/A')}</span>
                             </div>
                         `).join('')}
                     </div>
                     <div class="custom-item-actions">
-                        <button class="btn-primary btn-sm" onclick='showCustomItemForm(${typeId}, ${JSON.stringify(item).replace(/'/g, "&apos;")})'>✏️</button>
-                        <button class="btn-danger btn-sm" onclick="deleteCustomItem(${item.id})">🗑️</button>
+                        <button class="btn-primary btn-sm" onclick='showCustomItemForm(${Number(typeId)}, ${safeJsonStringify(item)})'>✏️</button>
+                        <button class="btn-danger btn-sm" onclick="deleteCustomItem(${Number(item.id)})">🗑️</button>
                     </div>
                 </div>
             `;
@@ -202,7 +202,7 @@ async function showCustomItemForm(typeId, item = null) {
     const type = await enhancedCustomTypeDB.get(typeId);
 
     let html = `
-        <h2>${item ? 'Edit' : 'Add'} ${type.name}</h2>
+        <h2>${item ? 'Edit' : 'Add'} ${escapeHtml(type.name)}</h2>
         <form id="customItemForm">
     `;
 
@@ -210,8 +210,8 @@ async function showCustomItemForm(typeId, item = null) {
         const value = item && item.data[field] ? item.data[field] : '';
         html += `
             <div class="form-group">
-                <label>${field}</label>
-                <input type="text" class="custom-field-input" data-field="${field}" value="${value}" required>
+                <label>${escapeHtml(field)}</label>
+                <input type="text" class="custom-field-input" data-field="${escapeHtml(field)}" value="${escapeHtml(value)}" required>
             </div>
         `;
     });

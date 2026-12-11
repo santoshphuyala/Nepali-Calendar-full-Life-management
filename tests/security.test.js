@@ -1,0 +1,27 @@
+// Dependency-free smoke tests for hostile text in representative edit forms.
+const fs = require('fs'), vm = require('vm'), assert = require('assert');
+let rendered = '';
+const fakeElement = { addEventListener() {}, querySelector() { return null; }, classList: { contains() { return false; } } };
+const context = { console, Date, setTimeout() {}, document: {getElementById() {return fakeElement;}, querySelector() {return null;}}, showModal(html) {rendered = html;} };
+context.window = context;
+vm.createContext(context);
+for (const file of ['conversion.js','utils.js','insurance.js','vehicle.js','subscription.js','custom.js','budget.js']) vm.runInContext(fs.readFileSync(file,'utf8'), context);
+const payload = `"><img src=x onerror="alert(1)">' & test`;
+const policy = {id:1,name:payload,policyNumber:payload,provider:payload,coverage:100,premium:5,type:'life',frequency:'yearly',startDate:'2082/01/01',expiryDate:'2083/01/01',beneficiary:payload,notes:payload,status:'active'};
+context.showInsuranceForm(policy);
+assert(!rendered.includes('<img src=x')); assert(rendered.includes('&lt;img src=x'));
+context.showVehicleForm({id:2,type:'car',name:payload,registrationNumber:payload,manufacturer:payload,year:2020,purchaseDate:'2082/01/01',price:1,mileage:1,color:payload,notes:payload});
+assert(!rendered.includes('<img src=x')); assert(rendered.includes('&lt;img src=x'));
+context.showSubscriptionForm({id:3,name:payload,category:'other',cost:1,currency:'NPR',billingCycle:'monthly',renewalDate:'2082/01/01',paymentMethod:payload,notes:payload});
+assert(!rendered.includes('<img src=x')); assert(rendered.includes('&lt;img src=x'));
+context.showCustomTypeForm({id:4,name:payload,icon:'X',fields:[payload]});
+assert(!rendered.includes('<img src=x')); assert(rendered.includes('&lt;img src=x'));
+context.showBillForm({id:5,name:payload,amount:20,dueDate:'2082/01/01',frequency:'monthly'});
+assert(!rendered.includes('<img src=x')); assert(rendered.includes('&lt;img src=x'));
+context.showGoalForm({id:6,name:payload,target:20,current:1,targetDate:'2082/01/01',icon:'X'});
+assert(!rendered.includes('<img src=x')); assert(rendered.includes('&lt;img src=x'));
+const encoded = context.safeJsonStringify({name:payload});
+assert(!encoded.includes('<img')); assert(!encoded.includes("'"));
+const decoded = encoded.replace(/&quot;/g,'"').replace(/&#x27;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+assert.strictEqual(JSON.parse(decoded).name,payload);
+console.log('Hostile text is escaped in insurance, vehicle, subscription, custom, bill and goal forms');

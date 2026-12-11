@@ -3,16 +3,18 @@
  * Handles missing files gracefully
  */
 
-const CACHE_NAME = 'nepali-calendar-v2.1';
+const CACHE_NAME = 'nepali-calendar-v2.8';
 
 // Files to cache (relative paths)
 const urlsToCache = [
     './',
     './index.html',
-    './style.css',
+    './style.css?v=2.8',
     './app.js',
     './db.js',
     './conversion.js',
+    './nepali-date-picker.js',
+    './date-tools.js',
     './charts.js',
     './budget.js',
     './insurance.js',
@@ -68,38 +70,24 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Fetch event - serve from cache, fallback to network
+// Prefer fresh same-origin resources, while retaining an offline copy.
 self.addEventListener('fetch', (event) => {
-    // Skip non-GET requests
-    if (event.request.method !== 'GET') return;
-    
-    // Skip chrome-extension and other non-http(s) requests
-    if (!event.request.url.startsWith('http')) return;
-    
+    const request = event.request;
+    if (request.method !== 'GET' || !request.url.startsWith('http')) return;
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) return;
     event.respondWith(
-        caches.match(event.request)
-            .then((response) => {
-                // Return cached version or fetch from network
-                return response || fetch(event.request)
-                    .then((fetchResponse) => {
-                        // Don't cache non-successful responses
-                        if (!fetchResponse || fetchResponse.status !== 200 || fetchResponse.type !== 'basic') {
-                            return fetchResponse;
-                        }
-                        
-                        // Clone and cache the response
-                        const responseToCache = fetchResponse.clone();
-                        caches.open(CACHE_NAME)
-                            .then((cache) => {
-                                cache.put(event.request, responseToCache);
-                            });
-                        
-                        return fetchResponse;
-                    })
-                    .catch(() => {
-                        // Return offline page if available
-                        return caches.match('./index.html');
-                    });
-            })
+        fetch(request).then(response => {
+            if (response.ok) {
+                const copy = response.clone();
+                event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)));
+            }
+            return response;
+        }).catch(async () => {
+            const cached = await caches.match(request);
+            if (cached) return cached;
+            if (request.mode === 'navigate') return (await caches.match('./index.html')) || Response.error();
+            return Response.error();
+        })
     );
 });

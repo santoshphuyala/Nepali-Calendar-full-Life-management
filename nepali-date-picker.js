@@ -5,7 +5,10 @@
 
 class NepaliDatePicker {
     constructor(inputElement, options = {}) {
+        if (inputElement._nepaliPicker) return inputElement._nepaliPicker;
         this.input = inputElement;
+        inputElement._nepaliPicker = this;
+        inputElement.setAttribute('data-nepali-picker', 'true');
         this.options = {
             format: 'YYYY/MM/DD',
             showWeekDays: true,
@@ -23,7 +26,7 @@ class NepaliDatePicker {
     init() {
         this.createDatePicker();
         this.bindEvents();
-        this.setValue(this.input.value || formatBsDate(this.currentDate.year, this.currentDate.month, this.currentDate.day));
+        this.syncFromInput();
     }
     
     createDatePicker() {
@@ -38,7 +41,8 @@ class NepaliDatePicker {
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
             padding: 16px;
             z-index: 10000;
-            min-width: 320px;
+            width: min(320px, calc(100vw - 16px));
+            min-width: 0;
             font-family: inherit;
             display: none;
         `;
@@ -69,6 +73,7 @@ class NepaliDatePicker {
         
         // Previous month button
         const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
         prevBtn.innerHTML = '‹';
         prevBtn.style.cssText = `
             background: none;
@@ -93,6 +98,7 @@ class NepaliDatePicker {
         
         // Next month button
         const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
         nextBtn.innerHTML = '›';
         nextBtn.style.cssText = prevBtn.style.cssText;
         nextBtn.onmouseover = () => nextBtn.style.backgroundColor = '#f0f0f0';
@@ -166,6 +172,7 @@ class NepaliDatePicker {
         // Today button
         if (this.options.showTodayButton) {
             const todayBtn = document.createElement('button');
+            todayBtn.type = 'button';
             todayBtn.textContent = 'आज';
             todayBtn.style.cssText = `
                 background: #007bff;
@@ -184,6 +191,7 @@ class NepaliDatePicker {
         
         // Close button
         const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
         closeBtn.textContent = 'Close';
         closeBtn.style.cssText = `
             background: #6c757d;
@@ -209,7 +217,16 @@ class NepaliDatePicker {
         
         // Update month/year display
         const monthNames = ['बैशाख', 'जेष्ठ', 'असार', 'श्रावन', 'भाद्र', 'असोज', 'कार्तिक', 'मंसिर', 'पुष', 'माघ', 'फाल्गुन', 'चैत'];
-        this.monthYearDisplay.textContent = `${monthNames[month - 1]} ${year}`;
+        this.monthYearDisplay.innerHTML = '';
+        const monthSelect = document.createElement('select');
+        monthNames.forEach((name, i) => monthSelect.add(new Option(name, i + 1)));
+        monthSelect.value = month;
+        monthSelect.onchange = () => { this.currentDate.month = Number(monthSelect.value); this.renderCalendar(); };
+        const yearSelect = document.createElement('select');
+        for (let y = BS_MIN_YEAR; y <= BS_MAX_YEAR; y++) yearSelect.add(new Option(y, y));
+        yearSelect.value = year;
+        yearSelect.onchange = () => { this.currentDate.year = Number(yearSelect.value); this.renderCalendar(); };
+        this.monthYearDisplay.append(monthSelect, yearSelect);
         
         // Clear days grid
         this.daysGrid.innerHTML = '';
@@ -224,6 +241,7 @@ class NepaliDatePicker {
         // Add day cells
         for (let day = 1; day <= daysInMonth; day++) {
             const dayCell = document.createElement('button');
+            dayCell.type = 'button';
             dayCell.textContent = day;
             dayCell.style.cssText = `
                 background: none;
@@ -271,6 +289,8 @@ class NepaliDatePicker {
     }
     
     navigateMonth(direction) {
+        if ((this.currentDate.year === BS_MIN_YEAR && this.currentDate.month === 1 && direction < 0) ||
+            (this.currentDate.year === BS_MAX_YEAR && this.currentDate.month === 12 && direction > 0)) return;
         this.currentDate.month += direction;
         
         if (this.currentDate.month > 12) {
@@ -286,7 +306,7 @@ class NepaliDatePicker {
     
     selectDate(year, month, day) {
         this.selectedDate = { year, month, day };
-        const dateStr = formatBsDate(year, month, day);
+        const dateStr = this.options.format === 'YYYY/MM' ? formatBsDate(year, month, day).slice(0, 7) : formatBsDate(year, month, day);
         this.setValue(dateStr);
         this.close();
     }
@@ -305,9 +325,20 @@ class NepaliDatePicker {
         return this.input.value;
     }
     
+    syncFromInput() {
+        const value = this.options.format === 'YYYY/MM' && /^\d{4}[/-]\d{1,2}$/.test(this.input.value) ? this.input.value + '/01' : this.input.value;
+        const match = value.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+        if (match && isValidBsDate(+match[1], +match[2], +match[3])) {
+            this.selectedDate = {year:+match[1], month:+match[2], day:+match[3]};
+            this.currentDate = {...this.selectedDate};
+        }
+    }
+
     open() {
         if (this.isOpen) return;
         
+        this.syncFromInput();
+        this.renderCalendar();
         this.isOpen = true;
         this.picker.style.display = 'block';
         
@@ -332,16 +363,18 @@ class NepaliDatePicker {
     }
     
     bindEvents() {
+        this.listeners = new AbortController();
+        const opts = { signal: this.listeners.signal };
         // Open picker on input click/focus
-        this.input.addEventListener('click', () => this.open());
-        this.input.addEventListener('focus', () => this.open());
+        this.input.addEventListener('click', () => this.open(), opts);
+        this.input.addEventListener('focus', () => this.open(), opts);
         
         // Close picker when clicking outside
         document.addEventListener('click', (e) => {
             if (!this.picker.contains(e.target) && e.target !== this.input) {
                 this.close();
             }
-        });
+        }, opts);
         
         // Handle keyboard navigation
         this.input.addEventListener('keydown', (e) => {
@@ -351,7 +384,7 @@ class NepaliDatePicker {
                 e.preventDefault();
                 this.open();
             }
-        });
+        }, opts);
         
         // Handle window resize
         window.addEventListener('resize', () => {
@@ -359,14 +392,17 @@ class NepaliDatePicker {
                 this.close();
                 this.open();
             }
-        });
+        }, opts);
     }
     
     destroy() {
+        if (this.listeners) this.listeners.abort();
         if (this.picker && this.picker.parentNode) {
             this.picker.parentNode.removeChild(this.picker);
         }
         this.isOpen = false;
+        delete this.input._nepaliPicker;
+        this.input.removeAttribute('data-nepali-picker');
     }
 }
 
@@ -376,7 +412,7 @@ function initNepaliDatePickers() {
     
     dateInputs.forEach(input => {
         // Skip if already initialized
-        if (input.hasAttribute('data-nepali-picker')) return;
+        if (input.hasAttribute('data-nepali-picker') || input.hasAttribute('data-no-bs-picker')) return;
         
         // Mark as initialized
         input.setAttribute('data-nepali-picker', 'true');
@@ -396,3 +432,49 @@ if (document.readyState === 'loading') {
 // Make available globally
 window.NepaliDatePicker = NepaliDatePicker;
 window.initNepaliDatePickers = initNepaliDatePickers;
+
+// Existing medicine and holiday records use ISO AD dates. Present a BS picker while
+// retaining the original input and its ISO value for existing save/load logic.
+function attachBsPickerToAdInput(input) {
+    if (input.dataset.bsAdapter) return;
+    input.dataset.bsAdapter = 'true';
+    const proxy = document.createElement('input');
+    proxy.type = 'text';
+    proxy.className = input.className;
+    proxy.placeholder = 'YYYY/MM/DD (BS)';
+    proxy.setAttribute('aria-label', (input.labels && input.labels[0] ? input.labels[0].textContent : 'Date') + ' (BS)');
+    proxy.required = input.required;
+    input.required = false;
+    input.style.display = 'none';
+    input.insertAdjacentElement('afterend', proxy);
+    function fromAd() {
+        if (!input.value) { proxy.value = ''; proxy.setCustomValidity(''); return; }
+        try { const b = adToBs(...input.value.split('-').map(Number)); proxy.value = formatBsDate(b.year,b.month,b.day); proxy.setCustomValidity(''); }
+        catch (_) { proxy.value = ''; proxy.setCustomValidity('Date is outside the supported BS range'); }
+    }
+    proxy.addEventListener('change', () => {
+        if (!proxy.value.trim()) { proxy.setCustomValidity(''); input.value = ''; input.dispatchEvent(new Event('change', {bubbles:true})); return; }
+        const match = proxy.value.trim().match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+        if (!match || !isValidBsDate(+match[1], +match[2], +match[3])) { proxy.setCustomValidity('Enter a valid BS date (2000–2199)'); proxy.reportValidity(); return; }
+        proxy.setCustomValidity('');
+        const a = bsToAd(+match[1], +match[2], +match[3]);
+        input.value = formatAdDate(a.year,a.month,a.day);
+        input.dispatchEvent(new Event('change', {bubbles:true}));
+    });
+    input.addEventListener('change', fromAd);
+    fromAd();
+    new NepaliDatePicker(proxy);
+}
+function initAdDateAdapters(root = document) {
+    if (root.matches && root.matches('input[type="date"]')) attachBsPickerToAdInput(root);
+    if (root.querySelectorAll) root.querySelectorAll('input[type="date"]').forEach(attachBsPickerToAdInput);
+}
+initAdDateAdapters();
+new MutationObserver(records => records.forEach(record => {
+    record.addedNodes.forEach(node => { if (node.nodeType === 1) initAdDateAdapters(node); });
+    record.removedNodes.forEach(node => {
+        if (node.nodeType !== 1 || node.isConnected) return;
+        const inputs = [...(node.matches('input') ? [node] : []), ...node.querySelectorAll('input')];
+        inputs.forEach(input => { if (input._nepaliPicker) input._nepaliPicker.destroy(); });
+    });
+})).observe(document.documentElement, {childList:true, subtree:true});

@@ -15,7 +15,7 @@ async function showMedicineForm(existingMedicine = null) {
     
     const familyMembers = await enhancedFamilyMembersDB.getAll();
     const familyMemberOptions = familyMembers.map(member => 
-        `<option value="${member.id}">${member.name}</option>` 
+        `<option value="${escapeHtml(member.id)}">${escapeHtml(member.name)}</option>` 
     ).join('');
     
     modalTitle.textContent = existingMedicine ? 'Edit Medicine' : 'Add New Medicine';
@@ -25,12 +25,12 @@ async function showMedicineForm(existingMedicine = null) {
                 <div class="form-group">
                     <label for="medicineName">Medicine Name *</label>
                     <input type="text" id="medicineName" class="form-control" required 
-                           value="${existingMedicine?.name || ''}" placeholder="e.g., Paracetamol">
+                           value="${escapeHtml(existingMedicine?.name || '')}" placeholder="e.g., Paracetamol">
                 </div>
                 <div class="form-group">
                     <label for="medicineBrand">Brand (Optional)</label>
                     <input type="text" id="medicineBrand" class="form-control" 
-                           value="${existingMedicine?.brand || ''}" placeholder="e.g., Crocin">
+                           value="${escapeHtml(existingMedicine?.brand || '')}" placeholder="e.g., Crocin">
                 </div>
             </div>
             
@@ -59,7 +59,7 @@ async function showMedicineForm(existingMedicine = null) {
                 <div class="form-group">
                     <label for="dosage">Dosage *</label>
                     <input type="text" id="dosage" class="form-control" required 
-                           value="${existingMedicine?.dosage || ''}" placeholder="e.g., 500mg">
+                           value="${escapeHtml(existingMedicine?.dosage || '')}" placeholder="e.g., 500mg">
                 </div>
                 <div class="form-group">
                     <label for="frequency">Frequency *</label>
@@ -78,12 +78,12 @@ async function showMedicineForm(existingMedicine = null) {
                 <div class="form-group">
                     <label for="startDate">Start Date *</label>
                     <input type="date" id="startDate" class="form-control" required 
-                           value="${existingMedicine?.startDate || ''}">
+                           value="${escapeHtml(existingMedicine?.startDate || '')}">
                 </div>
                 <div class="form-group">
                     <label for="endDate">End Date</label>
                     <input type="date" id="endDate" class="form-control" 
-                           value="${existingMedicine?.endDate || ''}" placeholder="Leave empty if ongoing">
+                           value="${escapeHtml(existingMedicine?.endDate || '')}" placeholder="Leave empty if ongoing">
                 </div>
             </div>
             
@@ -91,7 +91,7 @@ async function showMedicineForm(existingMedicine = null) {
                 <div class="form-group">
                     <label for="expiryDate">Expiry Date *</label>
                     <input type="date" id="expiryDate" class="form-control" required 
-                           value="${existingMedicine?.expiryDate || ''}">
+                           value="${escapeHtml(existingMedicine?.expiryDate || '')}">
                 </div>
                 <div class="form-group">
                     <label for="stockQuantity">Stock Quantity</label>
@@ -103,13 +103,13 @@ async function showMedicineForm(existingMedicine = null) {
             <div class="form-group">
                 <label for="instructions">Special Instructions</label>
                 <textarea id="instructions" class="form-control" rows="3" 
-                          placeholder="e.g., Take after meals, avoid dairy products, etc.">${existingMedicine?.instructions || ''}</textarea>
+                          placeholder="e.g., Take after meals, avoid dairy products, etc.">${escapeHtml(existingMedicine?.instructions || '')}</textarea>
             </div>
             
             <div class="form-group">
                 <label for="notes">Additional Notes</label>
                 <textarea id="notes" class="form-control" rows="2" 
-                          placeholder="Any additional information">${existingMedicine?.notes || ''}</textarea>
+                          placeholder="Any additional information">${escapeHtml(existingMedicine?.notes || '')}</textarea>
             </div>
             
             <div class="form-actions">
@@ -117,7 +117,7 @@ async function showMedicineForm(existingMedicine = null) {
                     ${existingMedicine ? 'Update Medicine' : 'Add Medicine'}
                 </button>
                 <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-                ${existingMedicine ? `<button type="button" class="btn btn-danger" onclick="deleteMedicine(${existingMedicine.id})">Delete</button>` : ''}
+                ${existingMedicine ? `<button type="button" class="btn btn-danger" onclick="deleteMedicine(${Number(existingMedicine.id)})">Delete</button>` : ''}
             </div>
         </form>
     `;
@@ -166,7 +166,8 @@ async function saveMedicine(medicineId = null) {
         }
         
         if (medicineId) {
-            await enhancedMedicineDB.update({ ...medicineData, id: medicineId });
+            const previous = await enhancedMedicineDB.get(medicineId);
+            await enhancedMedicineDB.update({ ...previous, ...medicineData, status: previous?.status || 'active', id: medicineId });
             showNotification('Medicine updated successfully', 'success');
         } else {
             await enhancedMedicineDB.add(medicineData);
@@ -226,8 +227,10 @@ async function renderMedicineList() {
         
         medicineList.innerHTML = medicines.map(medicine => {
             const memberName = medicine.familyMemberId ? (memberMap[medicine.familyMemberId] || 'Unknown') : 'General';
-            const isExpired = new Date(medicine.expiryDate) < new Date();
-            const isExpiringSoon = new Date(medicine.expiryDate) <= new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+            const today = localISODate();
+            const limit = new Date(); limit.setDate(limit.getDate() + 30);
+            const isExpired = !!medicine.expiryDate && medicine.expiryDate < today;
+            const isExpiringSoon = !!medicine.expiryDate && medicine.expiryDate >= today && medicine.expiryDate <= localISODate(limit);
             const isLowStock = medicine.stockQuantity <= 7 && medicine.stockQuantity > 0;
             
             const statusColor = isExpired ? '#ef4444' : isExpiringSoon ? '#f59e0b' : isLowStock ? '#f97316' : '#10b981';
@@ -237,11 +240,11 @@ async function renderMedicineList() {
                 <div class="medicine-card ${isExpired ? 'expired' : isExpiringSoon ? 'expiring' : isLowStock ? 'low-stock' : 'active'}">
                     <div class="medicine-header">
                         <div class="medicine-info">
-                            <h4>${medicine.name}</h4>
-                            <p class="medicine-brand">${medicine.brand || 'No brand'}</p>
+                            <h4>${escapeHtml(medicine.name)}</h4>
+                            <p class="medicine-brand">${escapeHtml(medicine.brand || 'No brand')}</p>
                             <div class="medicine-meta">
-                                <span class="member-badge">${memberName}</span>
-                                <span class="category-badge">${medicine.category}</span>
+                                <span class="member-badge">${escapeHtml(memberName)}</span>
+                                <span class="category-badge">${escapeHtml(medicine.category)}</span>
                                 <span class="status-badge" style="color: ${statusColor}">${statusText}</span>
                             </div>
                         </div>
@@ -249,10 +252,10 @@ async function renderMedicineList() {
                             <button class="btn btn-sm btn-primary" onclick="showMedicineForm(${safeJsonStringify(medicine)})">
                                 <i class="fas fa-edit"></i>
                             </button>
-                            <button class="btn btn-sm btn-info" onclick="markDoseTaken(${medicine.id})">
+                            <button class="btn btn-sm btn-info" onclick="markDoseTaken(${Number(medicine.id)})">
                                 <i class="fas fa-check"></i>
                             </button>
-                            <button class="btn btn-sm btn-success" onclick="buyMedicine(${medicine.id}, '${safeJsonStringify(medicine.name || '').replace(/"/g, '&quot;')}', ${medicine.stockQuantity || 0})">
+                            <button class="btn btn-sm btn-success" onclick="buyMedicine(${Number(medicine.id)})">
                                 <i class="fas fa-shopping-cart"></i>
                             </button>
                         </div>
@@ -260,22 +263,22 @@ async function renderMedicineList() {
                     
                     <div class="medicine-details">
                         <div class="detail-row">
-                            <strong>Dosage:</strong> ${medicine.dosage} - ${medicine.frequency}
+                            <strong>Dosage:</strong> ${escapeHtml(medicine.dosage)} - ${escapeHtml(medicine.frequency)}
                         </div>
                         <div class="detail-row">
-                            <strong>Period:</strong> ${medicine.startDate} ${medicine.endDate ? 'to ' + medicine.endDate : '(ongoing)'}
+                            <strong>Period:</strong> ${escapeHtml(medicine.startDate)} ${medicine.endDate ? 'to ' + escapeHtml(medicine.endDate) : '(ongoing)'}
                         </div>
                         <div class="detail-row">
-                            <strong>Stock:</strong> ${medicine.stockQuantity || 'Not specified'}
+                            <strong>Stock:</strong> ${escapeHtml(medicine.stockQuantity || 'Not specified')}
                             ${isLowStock ? '<span class="low-stock-warning">⚠️ Low Stock</span>' : ''}
                         </div>
                         <div class="detail-row">
-                            <strong>Expiry:</strong> ${medicine.expiryDate}
+                            <strong>Expiry:</strong> ${escapeHtml(medicine.expiryDate)}
                             ${isExpired ? '<span class="expired-warning">❌ Expired</span>' : isExpiringSoon ? '<span class="expiring-warning">⚠️ Expiring Soon</span>' : ''}
                         </div>
                         ${medicine.instructions ? `
                             <div class="detail-row">
-                                <strong>Instructions:</strong> ${medicine.instructions}
+                                <strong>Instructions:</strong> ${escapeHtml(medicine.instructions)}
                             </div>
                         ` : ''}
                     </div>
@@ -309,15 +312,15 @@ async function checkLowStockMedicines(medicines) {
 async function updateMedicineStats() {
     try {
         const medicines = await enhancedMedicineDB.getAll();
-        const today = new Date().toISOString().split('T')[0];
+        const today = localISODate();
         
         const activeMedicines = medicines.filter(m => m.status === 'active' && 
             (!m.endDate || m.endDate >= today));
         
         const expiringSoon = medicines.filter(m => {
-            const expiryDate = new Date(m.expiryDate);
-            const thirtyDaysFromNow = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-            return expiryDate <= thirtyDaysFromNow && expiryDate >= new Date();
+            const thirtyDaysFromNow = new Date();
+            thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
+            return !!m.expiryDate && m.expiryDate >= today && m.expiryDate <= localISODate(thirtyDaysFromNow);
         });
         
         const activeCount = document.getElementById('activeMedicinesCount');
@@ -354,7 +357,7 @@ async function showFamilyMemberForm(existingMember = null) {
             <div class="form-group">
                 <label for="memberName">Name *</label>
                 <input type="text" id="memberName" class="form-control" required 
-                       value="${existingMember?.name || ''}" placeholder="e.g., John Doe">
+                       value="${escapeHtml(existingMember?.name || '')}" placeholder="e.g., John Doe">
             </div>
             
             <div class="form-group">
@@ -374,7 +377,7 @@ async function showFamilyMemberForm(existingMember = null) {
             <div class="form-group">
                 <label for="dateOfBirth">Date of Birth</label>
                 <input type="date" id="dateOfBirth" class="form-control" 
-                       value="${existingMember?.dateOfBirth || ''}">
+                       value="${escapeHtml(existingMember?.dateOfBirth || '')}">
             </div>
             
             <div class="form-group">
@@ -395,13 +398,13 @@ async function showFamilyMemberForm(existingMember = null) {
             <div class="form-group">
                 <label for="allergies">Known Allergies</label>
                 <textarea id="allergies" class="form-control" rows="2" 
-                          placeholder="e.g., Penicillin, Peanuts, etc.">${existingMember?.allergies || ''}</textarea>
+                          placeholder="e.g., Penicillin, Peanuts, etc.">${escapeHtml(existingMember?.allergies || '')}</textarea>
             </div>
             
             <div class="form-group">
                 <label for="medicalConditions">Medical Conditions</label>
                 <textarea id="medicalConditions" class="form-control" rows="2" 
-                          placeholder="e.g., Diabetes, Hypertension, etc.">${existingMember?.medicalConditions || ''}</textarea>
+                          placeholder="e.g., Diabetes, Hypertension, etc.">${escapeHtml(existingMember?.medicalConditions || '')}</textarea>
             </div>
             
             <div class="form-actions">
@@ -409,7 +412,7 @@ async function showFamilyMemberForm(existingMember = null) {
                     ${existingMember ? 'Update Member' : 'Add Member'}
                 </button>
                 <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-                ${existingMember ? `<button type="button" class="btn btn-danger" onclick="deleteFamilyMember(${existingMember.id})">Delete</button>` : ''}
+                ${existingMember ? `<button type="button" class="btn btn-danger" onclick="deleteFamilyMember(${Number(existingMember.id)})">Delete</button>` : ''}
             </div>
         </form>
     `;
@@ -506,11 +509,11 @@ async function renderFamilyMembersList() {
                     <div class="family-member-card">
                         <div class="member-header">
                             <div class="member-avatar">
-                                ${member.name.charAt(0).toUpperCase()}
+                                ${escapeHtml(member.name.charAt(0).toUpperCase())}
                             </div>
                             <div class="member-info">
-                                <h4>${member.name}</h4>
-                                <p class="relationship">${member.relationship || 'Not specified'}</p>
+                                <h4>${escapeHtml(member.name)}</h4>
+                                <p class="relationship">${escapeHtml(member.relationship || 'Not specified')}</p>
                             </div>
                             <div class="member-actions">
                                 <button class="btn btn-sm btn-primary" onclick="showFamilyMemberForm(${safeJsonStringify(member)})">
@@ -520,10 +523,10 @@ async function renderFamilyMembersList() {
                         </div>
                         
                         <div class="member-details">
-                            ${member.dateOfBirth ? `<div class="detail"><strong>DOB:</strong> ${member.dateOfBirth}</div>` : ''}
-                            ${member.bloodGroup ? `<div class="detail"><strong>Blood Group:</strong> ${member.bloodGroup}</div>` : ''}
-                            ${member.allergies ? `<div class="detail"><strong>Allergies:</strong> ${member.allergies}</div>` : ''}
-                            ${member.medicalConditions ? `<div class="detail"><strong>Conditions:</strong> ${member.medicalConditions}</div>` : ''}
+                            ${member.dateOfBirth ? `<div class="detail"><strong>DOB:</strong> ${escapeHtml(member.dateOfBirth)}</div>` : ''}
+                            ${member.bloodGroup ? `<div class="detail"><strong>Blood Group:</strong> ${escapeHtml(member.bloodGroup)}</div>` : ''}
+                            ${member.allergies ? `<div class="detail"><strong>Allergies:</strong> ${escapeHtml(member.allergies)}</div>` : ''}
+                            ${member.medicalConditions ? `<div class="detail"><strong>Conditions:</strong> ${escapeHtml(member.medicalConditions)}</div>` : ''}
                         </div>
                         
                         <div class="member-medicines">
@@ -546,7 +549,7 @@ async function renderFamilyMembersList() {
 async function getMemberMedicineCount(memberId) {
     try {
         const medicines = await enhancedMedicineDB.getByIndex('familyMemberId', memberId);
-        const today = new Date().toISOString().split('T')[0];
+        const today = localISODate();
         return medicines.filter(m => m.status === 'active' && 
             (!m.endDate || m.endDate >= today)).length;
     } catch (error) {
@@ -562,45 +565,46 @@ async function updateMemberFilter() {
     
     memberFilter.innerHTML = '<option value="all">All Family Members</option>' +
         familyMembers.map(member => 
-            `<option value="${member.id}">${member.name}</option>`
+            `<option value="${escapeHtml(member.id)}">${escapeHtml(member.name)}</option>`
         ).join('');
 }
 
 // Dosage tracking
-async function markDoseTaken(medicineId) {
+async function markDoseTaken(medicineId, scheduleId = null) {
     try {
-        const today = new Date().toISOString().split('T')[0];
+        await enhancedMedicineDB.ensureDB();
         const now = new Date();
-        const time = now.toTimeString().split(' ')[0].substring(0, 5);
-        
-        const doseData = {
-            medicineId: medicineId,
-            date: today,
-            time: time,
-            status: 'taken',
-            takenAt: now.toISOString(),
-            createdAt: now.toISOString()
-        };
-        
-        await enhancedDosageScheduleDB.add(doseData);
-        
-        // Decrement stock quantity
-        const medicine = await enhancedMedicineDB.get(medicineId);
-        if (medicine && medicine.stockQuantity > 0) {
-            const newStock = medicine.stockQuantity - 1;
-            await enhancedMedicineDB.update({ ...medicine, stockQuantity: newStock, updatedAt: new Date().toISOString() });
-
-            // Immediately check if stock has dropped to a warning level
-            if (typeof NotificationManager !== 'undefined' && NotificationManager.checkMedicines) {
-                await NotificationManager.checkMedicines();
+        // Use one read/write transaction so repeated clicks cannot consume stock twice
+        // and the schedule and stock always commit together.
+        const changed = await new Promise((resolve, reject) => {
+            const tx = db.transaction(['dosageSchedule', 'medicines'], 'readwrite');
+            const schedules = tx.objectStore('dosageSchedule');
+            const medicines = tx.objectStore('medicines');
+            let applied = false;
+            function apply(schedule) {
+                if (scheduleId !== null && (!schedule || schedule.status === 'taken' || Number(schedule.medicineId) !== Number(medicineId))) return;
+                const medicineRequest = medicines.get(medicineId);
+                medicineRequest.onsuccess = () => {
+                    const medicine = medicineRequest.result;
+                    if (!medicine) { tx.abort(); return; }
+                    if (scheduleId !== null) schedules.put({...schedule, status:'taken', takenAt: now.toISOString()});
+                    else schedules.add({medicineId, date: localISODate(now), time: now.toTimeString().slice(0,5), status:'taken', takenAt:now.toISOString(), createdAt:now.toISOString()});
+                    if (medicine.stockQuantity > 0) medicines.put({...medicine, stockQuantity: medicine.stockQuantity - 1, updatedAt: now.toISOString()});
+                    applied = true;
+                };
             }
-        }
-        
+            if (scheduleId !== null) { const request = schedules.get(scheduleId); request.onsuccess = () => apply(request.result); }
+            else apply(null);
+            tx.oncomplete = () => resolve(applied);
+            tx.onerror = () => reject(tx.error || new Error('Unable to record dose'));
+            tx.onabort = () => reject(tx.error || new Error('Unable to record dose'));
+        });
+        if (!changed) { showNotification('This dose has already been taken or is unavailable', 'warning'); await renderScheduleList(); return; }
+        if (typeof NotificationManager !== 'undefined' && NotificationManager.checkMedicines) await NotificationManager.checkMedicines();
         showNotification('Dose marked as taken', 'success');
-        
         await renderMedicineList();
         await updateMedicineStats();
-        
+        await renderScheduleList();
     } catch (error) {
         console.error('Error marking dose taken:', error);
         showNotification('Error marking dose taken', 'error');
@@ -615,7 +619,7 @@ async function renderScheduleList() {
         const today = new Date();
         const dateStr = today.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
         
-        const todayStr = today.toISOString().split('T')[0];
+        const todayStr = localISODate(today);
         const schedules = await enhancedDosageScheduleDB.getByIndex('date', todayStr);
         
         if (schedules.length === 0) {
@@ -634,13 +638,13 @@ async function renderScheduleList() {
             const medicineName = medicine ? medicine.name : 'Unknown Medicine';
             
             return `
-                <div class="dose-card ${schedule.status}">
-                    <div class="dose-time">${schedule.time}</div>
-                    <div class="dose-medicine">${medicineName}</div>
+                <div class="dose-card ${escapeHtml(schedule.status)}">
+                    <div class="dose-time">${escapeHtml(schedule.time)}</div>
+                    <div class="dose-medicine">${escapeHtml(medicineName)}</div>
                     <div class="dose-status">
                         ${schedule.status === 'taken' ? 
                             '<span class="status-taken">✓ Taken</span>' : 
-                            '<button class="btn btn-sm btn-primary" onclick="markDoseTaken(' + schedule.medicineId + ')">Mark as Taken</button>'
+                            '<button class="btn btn-sm btn-primary" onclick="markDoseTaken(' + Number(schedule.medicineId) + ',' + Number(schedule.id) + ')">Mark as Taken</button>'
                         }
                     </div>
                 </div>
@@ -685,14 +689,14 @@ async function renderPrescriptionsList() {
             return `
                 <div class="prescription-card">
                     <div class="prescription-header">
-                        <h4>${prescription.doctorName || 'Unknown Doctor'}</h4>
-                        <span class="prescription-date">${prescription.issueDate || 'No date'}</span>
+                        <h4>${escapeHtml(prescription.doctorName || 'Unknown Doctor')}</h4>
+                        <span class="prescription-date">${escapeHtml(prescription.issueDate || 'No date')}</span>
                     </div>
                     <div class="prescription-details">
-                        <div class="detail"><strong>Medicine:</strong> ${medicineName}</div>
-                        <div class="detail"><strong>Patient:</strong> ${memberName}</div>
-                        ${prescription.dosage ? `<div class="detail"><strong>Dosage:</strong> ${prescription.dosage}</div>` : ''}
-                        ${prescription.notes ? `<div class="detail"><strong>Notes:</strong> ${prescription.notes}</div>` : ''}
+                        <div class="detail"><strong>Medicine:</strong> ${escapeHtml(medicineName)}</div>
+                        <div class="detail"><strong>Patient:</strong> ${escapeHtml(memberName)}</div>
+                        ${prescription.dosage ? `<div class="detail"><strong>Dosage:</strong> ${escapeHtml(prescription.dosage)}</div>` : ''}
+                        ${prescription.notes ? `<div class="detail"><strong>Notes:</strong> ${escapeHtml(prescription.notes)}</div>` : ''}
                     </div>
                 </div>
             `;
@@ -721,11 +725,11 @@ async function showPrescriptionForm(existingPrescription = null) {
     const familyMembers = await enhancedFamilyMembersDB.getAll();
     
     const medicineOptions = medicines.map(medicine => 
-        `<option value="${medicine.id}">${medicine.name}</option>`
+        `<option value="${escapeHtml(medicine.id)}">${escapeHtml(medicine.name)}</option>`
     ).join('');
     
     const memberOptions = familyMembers.map(member => 
-        `<option value="${member.id}">${member.name}</option>`
+        `<option value="${escapeHtml(member.id)}">${escapeHtml(member.name)}</option>`
     ).join('');
     
     modalTitle.textContent = existingPrescription ? 'Edit Prescription' : 'Add New Prescription';
@@ -778,7 +782,7 @@ async function showPrescriptionForm(existingPrescription = null) {
                     ${existingPrescription ? 'Update Prescription' : 'Add Prescription'}
                 </button>
                 <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-                ${existingPrescription ? `<button type="button" class="btn btn-danger" onclick="deletePrescription(${existingPrescription.id})">Delete</button>` : ''}
+                ${existingPrescription ? `<button type="button" class="btn btn-danger" onclick="deletePrescription(${Number(existingPrescription.id)})">Delete</button>` : ''}
             </div>
         </form>
     `;
@@ -985,11 +989,15 @@ async function importMedicineData(format, fileInput) {
 }
 
 // Buy medicine function - adds to shopping list and creates expense
-async function buyMedicine(medicineId, medicineName, currentStock) {
+async function buyMedicine(medicineId) {
     try {
+        const selectedMedicine = await enhancedMedicineDB.get(medicineId);
+        if (!selectedMedicine) throw new Error("Medicine not found");
+        const medicineName = selectedMedicine.name;
+        const currentStock = selectedMedicine.stockQuantity || 0;
         const familyMembers = await enhancedFamilyMembersDB.getAll();
         const familyMemberOptions = familyMembers.map(member => 
-            `<option value="${member.id}">${member.name}</option>`
+            `<option value="${escapeHtml(member.id)}">${escapeHtml(member.name)}</option>`
         ).join('');
         
         const modal = document.getElementById('modal');
@@ -1075,7 +1083,7 @@ async function buyMedicine(medicineId, medicineName, currentStock) {
             }
             
             const shoppingItem = {
-                name: `${medicineName} (Medicine)`,
+                name: `${escapeHtml(medicineName)} (Medicine)`,
                 quantity: quantity,
                 price: price,
                 category: 'Medicine',
@@ -1096,10 +1104,10 @@ async function buyMedicine(medicineId, medicineName, currentStock) {
                 category: 'Healthcare',
                 currency: 'NPR',
                 amount: quantity * price,
-                description: `Medicine: ${medicineName} from ${store}`,
+                description: `Medicine: ${escapeHtml(medicineName)} from ${store}`,
                 type: 'expense',
                 source: 'medicine_tracker',
-                notes: `Purchased ${quantity} units of ${medicineName} from ${store}. ${notes || ''}`
+                notes: `Purchased ${quantity} units of ${escapeHtml(medicineName)} from ${store}. ${notes || ''}`
             };
             
             await enhancedExpenseDB.add(expenseData);
@@ -1122,7 +1130,7 @@ async function buyMedicine(medicineId, medicineName, currentStock) {
             }
             
             closeModal();
-            showNotification(`✅ Added ${quantity} units of ${medicineName} to shopping list and expense tracker!`, 'success');
+            showNotification(`✅ Added ${quantity} units of ${escapeHtml(medicineName)} to shopping list and expense tracker!`, 'success');
             
             await renderMedicineList();
             await updateMedicineStats();

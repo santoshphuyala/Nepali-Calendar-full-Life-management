@@ -66,14 +66,14 @@ function showNoteForm(note = null) {
             <div class="form-row">
                 <div class="form-group">
                     <label>📅 Date (BS)</label>
-                    <input type="text" id="noteDateBs" value="${note?.date_bs || todayBs}" 
+                    <input type="text" id="noteDateBs" value="${escapeHtml(note?.date_bs || todayBs)}" 
                            placeholder="YYYY/MM/DD" required>
                 </div>
                 
                 <div class="form-group">
                     <label>📄 Description</label>
                     <textarea id="noteDescription" rows="4" 
-                              placeholder="Enter note details">${note?.description || ''}</textarea>
+                              placeholder="Enter note details">${escapeHtml(note?.description || '')}</textarea>
                 </div>
             </div>
             
@@ -126,7 +126,7 @@ function showNoteForm(note = null) {
                     </div>
                     <div class="form-group">
                         <label>⏰ Reminder Time</label>
-                        <input type="time" id="noteReminderTime" value="${note?.reminderTime || '09:00'}">
+                        <input type="time" id="noteReminderTime" value="${escapeHtml(note?.reminderTime || '09:00')}">
                     </div>
                     <label class="checkbox-label">
                         <input type="checkbox" id="noteRepeatYearly" ${note?.repeatYearly ? 'checked' : ''}>
@@ -155,7 +155,7 @@ function showNoteForm(note = null) {
             
             <div class="form-actions">
                 <button type="submit" class="btn-primary">💾 Save Note</button>
-                ${note?.id ? `<button type="button" class="btn-danger" onclick="deleteNote(${note.id})">🗑️ Delete</button>` : ''}
+                ${note?.id ? `<button type="button" class="btn-danger" onclick="deleteNote(${Number(note.id)})">🗑️ Delete</button>` : ''}
                 <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
             </div>
         </form>
@@ -366,17 +366,17 @@ async function displayMonthlyNotes() {
             const priorityColor = priorityColors[note.priority] || '#2ECC71';
             
             return `
-                <div class="monthly-note-item priority-${note.priority}" onclick="editNote(${note.id})">
+                <div class="monthly-note-item priority-${escapeHtml(note.priority)}" onclick="editNote(${Number(note.id)})">
                     <div class="note-header">
                         <span class="note-icon">${icon}</span>
-                        <span class="note-date">${note.date_bs}</span>
+                        <span class="note-date">${escapeHtml(note.date_bs)}</span>
                         <span class="note-priority" style="color: ${priorityColor};">●</span>
                         ${note.isReminder ? '<span class="reminder-badge">🔔</span>' : ''}
                     </div>
-                    <div class="note-title">${note.title}</div>
-                    ${note.description ? `<div class="note-description">${note.description}</div>` : ''}
+                    <div class="note-title">${escapeHtml(note.title)}</div>
+                    ${note.description ? `<div class="note-description">${escapeHtml(note.description)}</div>` : ''}
                     <div class="note-meta">
-                        <span class="note-category">${note.category}</span>
+                        <span class="note-category">${escapeHtml(note.category)}</span>
                         ${note.repeatYearly ? '<span class="repeat-badge">🔄 Yearly</span>' : ''}
                     </div>
                 </div>
@@ -710,21 +710,21 @@ async function renderNotes() {
         const priorityColor = priorityColors[note.priority] || '#2ECC71';
         
         return `
-            <div class="note-item ${note.isReminder ? 'reminder' : ''} priority-${note.priority}">
+            <div class="note-item ${escapeHtml(note.isReminder ? 'reminder' : '')} priority-${escapeHtml(note.priority)}">
                 <div class="note-header">
-                    <h4>${icon} ${reminderIcon} ${note.title || 'Untitled Note'}</h4>
-                    <span class="note-date">${note.date_bs}</span>
+                    <h4>${icon} ${reminderIcon} ${escapeHtml(note.title || 'Untitled Note')}</h4>
+                    <span class="note-date">${escapeHtml(note.date_bs)}</span>
                     <span class="note-priority" style="color: ${priorityColor};">●</span>
                 </div>
-                <p class="note-description">${note.description || ''}</p>
+                <p class="note-description">${escapeHtml(note.description || '')}</p>
                 <div class="note-meta">
-                    <span class="category-badge">${note.category || 'other'}</span>
+                    <span class="category-badge">${escapeHtml(note.category || 'other')}</span>
                     ${note.repeatYearly ? '<span class="repeat-badge">🔄 Yearly</span>' : ''}
-                    ${note.reminderTime ? `<span class="time-badge">⏰ ${note.reminderTime}</span>` : ''}
+                    ${note.reminderTime ? `<span class="time-badge">⏰ ${escapeHtml(note.reminderTime)}</span>` : ''}
                 </div>
                 <div class="note-actions">
-                    <button class="btn-icon" onclick="showNoteForm(${JSON.stringify(note).replace(/"/g, '&quot;')})">✏️</button>
-                    <button class="btn-icon" onclick="deleteNote(${note.id})">🗑️</button>
+                    <button class="btn-icon" onclick="showNoteForm(${safeJsonStringify(note)})">✏️</button>
+                    <button class="btn-icon" onclick="deleteNote(${Number(note.id)})">🗑️</button>
                 </div>
             </div>
         `;
@@ -750,18 +750,18 @@ async function renderHolidayList() {
         const normalizedB = b.date_bs.replace(/-/g, '/');
         return normalizedA.localeCompare(normalizedB);
     }).map(holiday => `
-        <div class="holiday-item ${holiday.type}">
+        <div class="holiday-item ${escapeHtml(holiday.type)}">
             <div class="holiday-info">
-                <strong>${holiday.name}</strong>
+                <strong>${escapeHtml(holiday.name)}</strong>
                 <div class="holiday-dates">
-                    <span>BS: ${holiday.date_bs.replace(/-/g, '/')}</span>
-                    ${holiday.date_ad ? `<span>AD: ${holiday.date_ad}</span>` : ''}
+                    <span>BS: ${escapeHtml(holiday.date_bs.replace(/-/g, '/'))}</span>
+                    ${holiday.date_ad ? `<span>AD: ${escapeHtml(holiday.date_ad)}</span>` : ''}
                 </div>
-                <span class="holiday-type">${holiday.type}</span>
+                <span class="holiday-type">${escapeHtml(holiday.type)}</span>
             </div>
             <div class="holiday-actions">
-                <button class="btn-icon" onclick="showHolidayForm(${JSON.stringify(holiday).replace(/"/g, '&quot;')})">✏️</button>
-                <button class="btn-icon" onclick="deleteHoliday(${holiday.id})">🗑️</button>
+                <button class="btn-icon" onclick="showHolidayForm(${safeJsonStringify(holiday)})">✏️</button>
+                <button class="btn-icon" onclick="deleteHoliday(${Number(holiday.id)})">🗑️</button>
             </div>
         </div>
     `).join('');
@@ -783,18 +783,18 @@ async function renderRecurringList() {
     }
     
     recurringList.innerHTML = active.map(r => `
-        <div class="recurring-item ${r.type}">
+        <div class="recurring-item ${escapeHtml(r.type)}">
             <div class="recurring-info">
-                <strong>${r.description}</strong>
+                <strong>${escapeHtml(r.description)}</strong>
                 <div class="recurring-details">
-                    <span>${r.currency} ${r.amount.toFixed(2)}</span>
-                    <span>${r.frequency}</span>
-                    <span>${r.category}</span>
+                    <span>${escapeHtml(r.currency)} ${escapeHtml(r.amount.toFixed(2))}</span>
+                    <span>${escapeHtml(r.frequency)}</span>
+                    <span>${escapeHtml(r.category)}</span>
                 </div>
             </div>
             <div class="recurring-actions">
-                <button class="btn-icon" onclick="showRecurringForm(${JSON.stringify(r).replace(/"/g, '&quot;')})">✏️</button>
-                <button class="btn-icon" onclick="deleteRecurring(${r.id})">🗑️</button>
+                <button class="btn-icon" onclick="showRecurringForm(${safeJsonStringify(r)})">✏️</button>
+                <button class="btn-icon" onclick="deleteRecurring(${Number(r.id)})">🗑️</button>
             </div>
         </div>
     `).join('');
@@ -916,6 +916,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // Theme initialization
         const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
         if (savedTheme === 'dark') {
             document.body.setAttribute('data-theme', 'dark');
             const darkModeToggle = safeGetElementById('darkModeToggle');
@@ -985,7 +986,7 @@ async function initializeYearMonthSelectors() {
     yearSelect.innerHTML = '';
     monthSelect.innerHTML = '';
 
-    for (let year = 2082; year <= 2092; year++) {
+    for (let year = BS_MIN_YEAR; year <= BS_MAX_YEAR; year++) {
         const option = document.createElement('option');
         option.value = year;
         option.textContent = year;
@@ -1656,7 +1657,7 @@ async function renderUpcomingReminders() {
         const title = reminder.title || 'Untitled';
         const date = reminder.date_bs || '';
         const time = reminder.reminderTime ? ` ⏰ ${reminder.reminderTime}` : '';
-        return `<div class="reminder-item"><strong>${title}</strong><div>${date}${time}</div></div>`;
+        return `<div class="reminder-item"><strong>${escapeHtml(title)}</strong><div>${escapeHtml(date)}${escapeHtml(time)}</div></div>`;
     }).join('');
 }
 
@@ -1831,9 +1832,9 @@ async function displayMonthlyHolidays() {
         // Display holidays in red color
         holidayContent.innerHTML = currentMonthHolidays.map(holiday => `
             <div class="monthly-holiday-item">
-                <span class="holiday-date">${holiday.date_bs.replace(/-/g, '/')}</span>
-                <span class="holiday-name">${holiday.name}</span>
-                <span class="holiday-type">${holiday.type}</span>
+                <span class="holiday-date">${escapeHtml(holiday.date_bs.replace(/-/g, '/'))}</span>
+                <span class="holiday-name">${escapeHtml(holiday.name)}</span>
+                <span class="holiday-type">${escapeHtml(holiday.type)}</span>
             </div>
         `).join('');
 
@@ -2087,10 +2088,10 @@ async function displayYearlyHolidays() {
             const monthName = monthNames[month - 1] || 'Unknown';
             return `
                 <div class="yearly-holiday-item">
-                    <span class="holiday-date">${holiday.date_bs}</span>
+                    <span class="holiday-date">${escapeHtml(holiday.date_bs)}</span>
                     <span class="holiday-month">${monthName}</span>
-                    <span class="holiday-name">${holiday.name}</span>
-                    <span class="holiday-type">${holiday.type}</span>
+                    <span class="holiday-name">${escapeHtml(holiday.name)}</span>
+                    <span class="holiday-type">${escapeHtml(holiday.type)}</span>
                 </div>
             `;
         }).join('');
@@ -2151,7 +2152,7 @@ async function displayWeeklyHolidays() {
 
         // Get current week dates
         const today = getCurrentNepaliDate();
-        const currentDate = bsToAd(currentBsYear, currentBsMonth, currentBsDay || today.day);
+        const currentDate = bsToAd(currentBsYear, currentBsMonth, Math.min(currentBsDay || today.day, getDaysInBSMonth(currentBsYear, currentBsMonth)));
         const dayOfWeek = currentDate.date.getDay();
         
         const weekStart = new Date(currentDate.date);
@@ -2161,9 +2162,10 @@ async function displayWeeklyHolidays() {
         for (let i = 0; i < 7; i++) {
             const date = new Date(weekStart);
             date.setDate(date.getDate() + i);
-            const bs = adToBs(date.getFullYear(), date.getMonth() + 1, date.getDate());
-            const bsDateStr = formatBsDate(bs.year, bs.month, bs.day);
-            weekDates.push(bsDateStr);
+            let bs;
+            try { bs = adToBs(date.getFullYear(), date.getMonth() + 1, date.getDate()); }
+            catch (error) { if (error instanceof RangeError) continue; throw error; }
+            weekDates.push(formatBsDate(bs.year, bs.month, bs.day));
         }
 
         // Get holidays for the week
@@ -2195,10 +2197,10 @@ async function displayWeeklyHolidays() {
             const dayName = dayNames[bsDate.date.getDay()];
             return `
                 <div class="weekly-holiday-item">
-                    <span class="holiday-date">${holiday.date_bs}</span>
+                    <span class="holiday-date">${escapeHtml(holiday.date_bs)}</span>
                     <span class="holiday-day">${dayName}</span>
-                    <span class="holiday-name">${holiday.name}</span>
-                    <span class="holiday-type">${holiday.type}</span>
+                    <span class="holiday-name">${escapeHtml(holiday.name)}</span>
+                    <span class="holiday-type">${escapeHtml(holiday.type)}</span>
                 </div>
             `;
         }).join('');
@@ -2220,7 +2222,7 @@ async function displayWeeklySummary() {
 
         // Get current week dates
         const today = getCurrentNepaliDate();
-        const currentDate = bsToAd(currentBsYear, currentBsMonth, currentBsDay || today.day);
+        const currentDate = bsToAd(currentBsYear, currentBsMonth, Math.min(currentBsDay || today.day, getDaysInBSMonth(currentBsYear, currentBsMonth)));
         const dayOfWeek = currentDate.date.getDay();
         
         const weekStart = new Date(currentDate.date);
@@ -2230,9 +2232,10 @@ async function displayWeeklySummary() {
         for (let i = 0; i < 7; i++) {
             const date = new Date(weekStart);
             date.setDate(date.getDate() + i);
-            const bs = adToBs(date.getFullYear(), date.getMonth() + 1, date.getDate());
-            const bsDateStr = formatBsDate(bs.year, bs.month, bs.day);
-            weekDates.push(bsDateStr);
+            let bs;
+            try { bs = adToBs(date.getFullYear(), date.getMonth() + 1, date.getDate()); }
+            catch (error) { if (error instanceof RangeError) continue; throw error; }
+            weekDates.push(formatBsDate(bs.year, bs.month, bs.day));
         }
 
         // Initialize weekly totals
@@ -2407,7 +2410,7 @@ async function renderWeekView() {
         grid.innerHTML = '';
 
         const today = getCurrentNepaliDate();
-        const currentDate = bsToAd(currentBsYear, currentBsMonth, currentBsDay || today.day);
+        const currentDate = bsToAd(currentBsYear, currentBsMonth, Math.min(currentBsDay || today.day, getDaysInBSMonth(currentBsYear, currentBsMonth)));
         const dayOfWeek = currentDate.date.getDay();
 
         const weekStart = new Date(currentDate.date);
@@ -2420,13 +2423,14 @@ async function renderWeekView() {
         for (let i = 0; i < 7; i++) {
             const date = new Date(weekStart);
             date.setDate(date.getDate() + i);
-            const bs = adToBs(date.getFullYear(), date.getMonth() + 1, date.getDate());
+            let bs = null;
+            try { bs = adToBs(date.getFullYear(), date.getMonth() + 1, date.getDate()); } catch (error) { if (!(error instanceof RangeError)) throw error; }
             
             const header = document.createElement('div');
             header.className = 'week-day-header';
             header.innerHTML = `
-                <div class="date-number">${bs.day}</div>
-                <div class="day-name">${getNepaliMonthName(bs.month).substring(0, 3)}</div>
+                <div class="date-number">${bs ? bs.day : "—"}</div>
+                <div class="day-name">${bs ? getNepaliMonthName(bs.month).substring(0, 3) : ""}</div>
             `;
             grid.appendChild(header);
         }
@@ -2436,7 +2440,9 @@ async function renderWeekView() {
         for (let i = 0; i < 7; i++) {
             const date = new Date(weekStart);
             date.setDate(date.getDate() + i);
-            const bs = adToBs(date.getFullYear(), date.getMonth() + 1, date.getDate());
+            let bs;
+            try { bs = adToBs(date.getFullYear(), date.getMonth() + 1, date.getDate()); } catch (error) { if (!(error instanceof RangeError)) throw error; }
+            if (!bs) { events.push({income: [], expenses: [], bills: [], notes: []}); continue; }
             const bsDateStr = formatBsDate(bs.year, bs.month, bs.day);
             const dateData = await getDateData(bsDateStr);
             events.push(dateData);
@@ -2452,13 +2458,13 @@ async function renderWeekView() {
             let html = '';
             
             dateData.income.forEach(item => {
-                html += `<div class="week-event income">💵 ${item.category}: Rs. ${parseFloat(item.amount).toLocaleString()}</div>`;
+                html += `<div class="week-event income">💵 ${escapeHtml(item.category)}: Rs. ${parseFloat(item.amount).toLocaleString()}</div>`;
             });
             dateData.expenses.forEach(item => {
-                html += `<div class="week-event expense">💸 ${item.category}: Rs. ${parseFloat(item.amount).toLocaleString()}</div>`;
+                html += `<div class="week-event expense">💸 ${escapeHtml(item.category)}: Rs. ${parseFloat(item.amount).toLocaleString()}</div>`;
             });
             dateData.bills.forEach(item => {
-                html += `<div class="week-event bill">💳 ${item.name}: Rs. ${parseFloat(item.amount).toLocaleString()}</div>`;
+                html += `<div class="week-event bill">💳 ${escapeHtml(item.name)}: Rs. ${parseFloat(item.amount).toLocaleString()}</div>`;
             });
             dateData.notes.forEach(item => {
                 // Get event type icon
@@ -2477,7 +2483,7 @@ async function renderWeekView() {
                 const reminderIcon = item.isReminder ? '🔔' : '';
                 const priorityClass = item.priority || 'low';
                 
-                html += `<div class="week-event note priority-${priorityClass}">${icon} ${reminderIcon} ${item.title || item.content.substring(0, 20)}...</div>`;
+                html += `<div class="week-event note priority-${escapeHtml(priorityClass)}">${icon} ${reminderIcon} ${escapeHtml(item.title || (item.content || '').substring(0, 20))}...</div>`;
             });
             
             cell.innerHTML = html || '<span style="color: var(--text-secondary); font-size: 0.85rem;">No events</span>';
@@ -2511,7 +2517,7 @@ async function renderDayView() {
 
     const today = getCurrentNepaliDate();
     // Ensure we have a valid day selected
-    if (!currentBsDay) currentBsDay = today.day;
+    currentBsDay = Math.min(currentBsDay || today.day, getDaysInBSMonth(currentBsYear, currentBsMonth));
     
     const bsDateStr = formatBsDate(currentBsYear, currentBsMonth, currentBsDay);
     const adDate = bsToAd(currentBsYear, currentBsMonth, currentBsDay);
@@ -2529,7 +2535,7 @@ async function renderDayView() {
     if (dateData.holidays.length > 0) {
         html += `<div class="day-events-section"><h4 style="color: var(--danger-color);">🎉 Holidays</h4>`;
         dateData.holidays.forEach(holiday => {
-            html += `<div class="day-event-item">${holiday.name}</div>`;
+            html += `<div class="day-event-item">${escapeHtml(holiday.name)}</div>`;
         });
         html += `</div>`;
     }
@@ -2539,8 +2545,8 @@ async function renderDayView() {
         dateData.income.forEach(item => {
             html += `
                 <div class="day-event-item" style="border-left-color: var(--secondary-color);">
-                    <strong>${item.category}</strong><br>
-                    ${item.description || ''}<br>
+                    <strong>${escapeHtml(item.category)}</strong><br>
+                    ${escapeHtml(item.description || '')}<br>
                     <span style="font-size: 1.2rem; color: var(--secondary-color);">Rs. ${parseFloat(item.amount).toLocaleString()}</span>
                 </div>`;
         });
@@ -2552,8 +2558,8 @@ async function renderDayView() {
         dateData.expenses.forEach(item => {
             html += `
                 <div class="day-event-item" style="border-left-color: var(--danger-color);">
-                    <strong>${item.category}</strong><br>
-                    ${item.description || ''}<br>
+                    <strong>${escapeHtml(item.category)}</strong><br>
+                    ${escapeHtml(item.description || '')}<br>
                     <span style="font-size: 1.2rem; color: var(--danger-color);">Rs. ${parseFloat(item.amount).toLocaleString()}</span>
                 </div>`;
         });
@@ -2565,7 +2571,7 @@ async function renderDayView() {
         dateData.bills.forEach(item => {
             html += `
                 <div class="day-event-item" style="border-left-color: var(--warning-color);">
-                    <strong>${item.name}</strong><br>
+                    <strong>${escapeHtml(item.name)}</strong><br>
                     <span style="font-size: 1.2rem; color: var(--warning-color);">Rs. ${parseFloat(item.amount).toLocaleString()}</span>
                 </div>`;
         });
@@ -2599,18 +2605,18 @@ async function renderDayView() {
             const priorityClass = item.priority || 'low';
             
             html += `
-                <div class="day-event-item priority-${priorityClass}" style="border-left-color: ${priorityColor};">
+                <div class="day-event-item priority-${escapeHtml(priorityClass)}" style="border-left-color: ${priorityColor};">
                     <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
                         <span style="font-size: 1.2rem;">${icon}</span>
-                        <strong>${item.title || 'Untitled Note'}</strong>
+                        <strong>${escapeHtml(item.title || 'Untitled Note')}</strong>
                         <span style="color: ${priorityColor}; font-weight: bold;">●</span>
                         ${item.isReminder ? '<span style="color: var(--warning-color);">🔔 Reminder</span>' : ''}
                     </div>
-                    ${item.description ? `<div style="margin-bottom: 0.5rem; color: var(--text-secondary);">${item.description}</div>` : ''}
+                    ${item.description ? `<div style="margin-bottom: 0.5rem; color: var(--text-secondary);">${escapeHtml(item.description)}</div>` : ''}
                     <div style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem;">
-                        <span class="category-badge">${item.category || 'other'}</span>
+                        <span class="category-badge">${escapeHtml(item.category || 'other')}</span>
                         ${item.repeatYearly ? '<span class="repeat-badge">🔄 Yearly</span>' : ''}
-                        ${item.reminderTime ? `<span class="time-badge">⏰ ${item.reminderTime}</span>` : ''}
+                        ${item.reminderTime ? `<span class="time-badge">⏰ ${escapeHtml(item.reminderTime)}</span>` : ''}
                     </div>
                 </div>`;
         });
@@ -2702,12 +2708,17 @@ function goToToday() {
 function onYearMonthChange() {
     currentBsYear = parseInt(document.getElementById('yearSelect').value);
     currentBsMonth = parseInt(document.getElementById('monthSelect').value);
+    if (currentBsDay) currentBsDay = Math.min(currentBsDay, getDaysInBSMonth(currentBsYear, currentBsMonth));
     // Rest of the code remains the same
     
     if (currentCalendarView === 'month') {
         renderCalendar();
     } else if (currentCalendarView === 'week') {
         renderWeekView();
+    } else if (currentCalendarView === 'day') {
+        renderDayView();
+    } else if (currentCalendarView === 'year') {
+        renderYearView();
     }
     
     updateMonthlySummary();
@@ -2715,6 +2726,7 @@ function onYearMonthChange() {
 }
 
 function changeMonth(direction) {
+    if ((currentBsYear === BS_MIN_YEAR && currentBsMonth === 1 && direction < 0) || (currentBsYear === BS_MAX_YEAR && currentBsMonth === 12 && direction > 0)) return;
     currentBsMonth += direction;
     
     if (currentBsMonth > 12) {
@@ -2725,6 +2737,7 @@ function changeMonth(direction) {
         currentBsYear--;
     }
     
+    if (currentBsDay) currentBsDay = Math.min(currentBsDay, getDaysInBSMonth(currentBsYear, currentBsMonth));
     // Update UI elements
     document.getElementById('yearSelect').value = currentBsYear;
     document.getElementById('monthSelect').value = currentBsMonth;
@@ -2743,7 +2756,8 @@ function changeWeek(direction) {
     currentAd.date.setDate(currentAd.date.getDate() + (direction * 7));
     
     // Convert back to BS
-    const newBs = adToBs(currentAd.date.getFullYear(), currentAd.date.getMonth() + 1, currentAd.date.getDate());
+    let newBs;
+    try { newBs = adToBs(currentAd.date.getFullYear(), currentAd.date.getMonth() + 1, currentAd.date.getDate()); } catch (error) { if (error instanceof RangeError) return; throw error; }
     
     currentBsYear = newBs.year;
     currentBsMonth = newBs.month;
@@ -2767,7 +2781,8 @@ function changeDay(direction) {
     currentAd.date.setDate(currentAd.date.getDate() + direction);
     
     // Convert back to BS
-    const newBs = adToBs(currentAd.date.getFullYear(), currentAd.date.getMonth() + 1, currentAd.date.getDate());
+    let newBs;
+    try { newBs = adToBs(currentAd.date.getFullYear(), currentAd.date.getMonth() + 1, currentAd.date.getDate()); } catch (error) { if (error instanceof RangeError) return; throw error; }
     
     currentBsYear = newBs.year;
     currentBsMonth = newBs.month;
@@ -2784,7 +2799,9 @@ function changeDay(direction) {
 }
 
 function changeYear(direction) {
+    if (currentBsYear + direction < BS_MIN_YEAR || currentBsYear + direction > BS_MAX_YEAR) return;
     currentBsYear += direction;
+    if (currentBsDay) currentBsDay = Math.min(currentBsDay, getDaysInBSMonth(currentBsYear, currentBsMonth));
     
     // Update UI elements
     document.getElementById('yearSelect').value = currentBsYear;
@@ -3143,8 +3160,8 @@ async function openDateDrawer(bsDate, adDate) {
         let html = `
             <div class="drawer-section">
                 <h4>💰 Transactions</h4>
-                <button class="btn-primary" onclick="showIncomeExpenseForm('income', '${bsDate}')">+ Income</button>
-                <button class="btn-danger" onclick="showIncomeExpenseForm('expense', '${bsDate}')">+ Expense</button>
+                <button class="btn-primary" onclick="showIncomeExpenseForm('income', ${safeJsonStringify(bsDate)})">+ Income</button>
+                <button class="btn-danger" onclick="showIncomeExpenseForm('expense', ${safeJsonStringify(bsDate)})">+ Expense</button>
                 <div style="margin-top: 1rem;">
         `;
 
@@ -3152,15 +3169,15 @@ async function openDateDrawer(bsDate, adDate) {
             [...data.income.map(i => ({...i, type: 'income'})), ...data.expenses.map(e => ({...e, type: 'expense'}))].forEach(item => {
                 const currencySymbol = getCurrencySymbol(item.currency || 'NPR');
                 html += `
-                    <div class="tracker-item ${item.type}" style="margin-bottom: 0.5rem;">
+                    <div class="tracker-item ${escapeHtml(item.type)}" style="margin-bottom: 0.5rem;">
                         <div class="item-details">
-                            <div class="item-category">${item.category}</div>
-                            <div class="item-description">${item.description || ''}</div>
+                            <div class="item-category">${escapeHtml(item.category)}</div>
+                            <div class="item-description">${escapeHtml(item.description || '')}</div>
                         </div>
-                        <div class="item-amount ${item.type}">${currencySymbol} ${parseFloat(item.amount).toLocaleString()}</div>
+                        <div class="item-amount ${escapeHtml(item.type)}">${escapeHtml(currencySymbol)} ${parseFloat(item.amount).toLocaleString()}</div>
                         <div class="item-actions">
-                            <button class="icon-btn" onclick='editTransaction("${item.type}", ${item.id})' title="Edit Transaction">✏️</button>
-                            <button class="icon-btn" onclick="deleteTransaction('${item.type}', ${item.id})" title="Delete Transaction">🗑️</button>
+                            <button class="icon-btn" onclick='editTransaction(${safeJsonStringify(item.type)}, ${Number(item.id)})' title="Edit Transaction">✏️</button>
+                            <button class="icon-btn" onclick="deleteTransaction(${safeJsonStringify(item.type)}, ${Number(item.id)})" title="Delete Transaction">🗑️</button>
                         </div>
                     </div>
                 `;
@@ -3177,7 +3194,7 @@ async function openDateDrawer(bsDate, adDate) {
                 html += `
                     <div class="bill-item" style="margin-bottom: 0.5rem;">
                         <div class="bill-info">
-                            <div class="bill-name">${bill.name}</div>
+                            <div class="bill-name">${escapeHtml(bill.name)}</div>
                         </div>
                         <div class="bill-amount">Rs. ${parseFloat(bill.amount).toLocaleString()}</div>
                     </div>
@@ -3189,7 +3206,7 @@ async function openDateDrawer(bsDate, adDate) {
         if (insuranceRenewals.length > 0) {
             html += `<div class="drawer-section"><h4>🛡️ Insurance Renewals</h4>`;
             insuranceRenewals.forEach(ins => {
-                html += `<p>• ${ins.name} (${ins.provider})</p>`;
+                html += `<p>• ${escapeHtml(ins.name)} (${escapeHtml(ins.provider)})</p>`;
             });
             html += '</div>';
         }
@@ -3197,7 +3214,7 @@ async function openDateDrawer(bsDate, adDate) {
         if (subRenewals.length > 0) {
             html += `<div class="drawer-section"><h4>📺 Subscription Renewals</h4>`;
             subRenewals.forEach(sub => {
-                html += `<p>• ${sub.name} - Rs. ${parseFloat(sub.cost).toLocaleString()}</p>`;
+                html += `<p>• ${escapeHtml(sub.name)} - Rs. ${parseFloat(sub.cost).toLocaleString()}</p>`;
             });
             html += '</div>';
         }
@@ -3205,7 +3222,7 @@ async function openDateDrawer(bsDate, adDate) {
         if (vehicleServices.length > 0) {
             html += `<div class="drawer-section"><h4>🚗 Vehicle Services</h4>`;
             vehicleServices.forEach(svc => {
-                html += `<p>• ${svc.type} - Rs. ${parseFloat(svc.cost).toLocaleString()}</p>`;
+                html += `<p>• ${escapeHtml(svc.type)} - Rs. ${parseFloat(svc.cost).toLocaleString()}</p>`;
             });
             html += '</div>';
         }
@@ -3243,24 +3260,24 @@ async function openDateDrawer(bsDate, adDate) {
                 const priorityClass = note.priority || 'low';
                 
                 html += `
-                    <div class="note-item ${note.isReminder ? 'reminder' : ''} priority-${priorityClass}" style="margin-bottom: 0.5rem; border-left: 3px solid ${priorityColor};">
+                    <div class="note-item ${escapeHtml(note.isReminder ? 'reminder' : '')} priority-${escapeHtml(priorityClass)}" style="margin-bottom: 0.5rem; border-left: 3px solid ${priorityColor};">
                         <div class="item-details">
                             <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem;">
                                 <span style="font-size: 1rem;">${icon}</span>
-                                <strong>${note.title || 'Untitled Note'}</strong>
+                                <strong>${escapeHtml(note.title || 'Untitled Note')}</strong>
                                 <span style="color: ${priorityColor}; font-size: 0.8rem;">●</span>
                                 ${note.isReminder ? '<span style="color: var(--warning-color); font-size: 0.8rem;">🔔</span>' : ''}
                             </div>
-                            ${note.description ? `<div class="item-description" style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.25rem;">${note.description}</div>` : ''}
+                            ${note.description ? `<div class="item-description" style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.25rem;">${escapeHtml(note.description)}</div>` : ''}
                             <div style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.75rem;">
-                                <span class="category-badge" style="background: var(--primary-color); color: white; padding: 0.2rem 0.4rem; border-radius: 3px;">${note.category || 'other'}</span>
+                                <span class="category-badge" style="background: var(--primary-color); color: white; padding: 0.2rem 0.4rem; border-radius: 3px;">${escapeHtml(note.category || 'other')}</span>
                                 ${note.repeatYearly ? '<span style="background: var(--secondary-color); color: white; padding: 0.2rem 0.4rem; border-radius: 3px;">🔄 Yearly</span>' : ''}
-                                ${note.reminderTime ? `<span style="background: var(--info-color); color: white; padding: 0.2rem 0.4rem; border-radius: 3px;">⏰ ${note.reminderTime}</span>` : ''}
+                                ${note.reminderTime ? `<span style="background: var(--info-color); color: white; padding: 0.2rem 0.4rem; border-radius: 3px;">⏰ ${escapeHtml(note.reminderTime)}</span>` : ''}
                             </div>
                         </div>
                         <div style="display: flex; gap: 0.25rem;">
-                            <button class="icon-btn" onclick="showNoteForm(${JSON.stringify(note).replace(/"/g, '&quot;')})" style="font-size: 1rem;">✏️</button>
-                            <button class="icon-btn" onclick="deleteNote(${note.id})" style="font-size: 1rem;">🗑️</button>
+                            <button class="icon-btn" onclick="showNoteForm(${safeJsonStringify(note)})" style="font-size: 1rem;">✏️</button>
+                            <button class="icon-btn" onclick="deleteNote(${Number(note.id)})" style="font-size: 1rem;">🗑️</button>
                         </div>
                     </div>
                 `;
@@ -3297,7 +3314,7 @@ function showIncomeExpenseForm(type, date = null, existingTransaction = null) {
         <form id="transactionForm">
             <div class="form-group">
                 <label>Date (BS)</label>
-                <input type="text" id="transDate" value="${existingTransaction ? existingTransaction.date_bs : defaultDate}" required>
+                <input type="text" id="transDate" value="${escapeHtml(existingTransaction ? existingTransaction.date_bs : defaultDate)}" required>
             </div>
             <div class="form-group">
                 <label>Category</label>
@@ -3331,11 +3348,11 @@ function showIncomeExpenseForm(type, date = null, existingTransaction = null) {
             </div>
             <div class="form-group">
                 <label>Amount</label>
-                <input type="number" id="transAmount" step="0.01" value="${existingTransaction ? existingTransaction.amount : ''}" required>
+                <input type="number" id="transAmount" step="0.01" value="${escapeHtml(existingTransaction ? existingTransaction.amount : '')}" required>
             </div>
             <div class="form-group">
                 <label>Description</label>
-                <textarea id="transDescription">${existingTransaction ? existingTransaction.description : ''}</textarea>
+                <textarea id="transDescription">${escapeHtml(existingTransaction ? existingTransaction.description : '')}</textarea>
             </div>
             <div class="form-actions">
                 <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
@@ -3463,15 +3480,15 @@ function showRecurringForm(recurring = null) {
             </div>
             <div class="form-group">
                 <label>Category</label>
-                <input type="text" id="recurringCategory" value="${recurring ? recurring.category : ''}" required>
+                <input type="text" id="recurringCategory" value="${escapeHtml(recurring ? recurring.category : '')}" required>
             </div>
             <div class="form-group">
                 <label>Amount (NPR)</label>
-                <input type="number" id="recurringAmount" value="${recurring ? recurring.amount : ''}" step="0.01" required>
+                <input type="number" id="recurringAmount" value="${escapeHtml(recurring ? recurring.amount : '')}" step="0.01" required>
             </div>
             <div class="form-group">
                 <label>Description</label>
-                <input type="text" id="recurringDescription" value="${recurring ? recurring.description : ''}">
+                <input type="text" id="recurringDescription" value="${escapeHtml(recurring ? recurring.description : '')}">
             </div>
             <div class="form-group">
                 <label>Frequency</label>
@@ -3484,7 +3501,7 @@ function showRecurringForm(recurring = null) {
             </div>
             <div class="form-group">
                 <label>Start Date (BS)</label>
-                <input type="text" id="recurringStartDate" value="${recurring ? recurring.startDate : defaultDate}" required>
+                <input type="text" id="recurringStartDate" value="${escapeHtml(recurring ? recurring.startDate : defaultDate)}" required>
             </div>
             <div class="form-group">
                 <label>
@@ -3552,16 +3569,16 @@ async function renderRecurringList() {
     }
 
     container.innerHTML = recurring.map(item => `
-        <div class="tracker-item ${item.type}" style="margin-bottom: 0.5rem;">
+        <div class="tracker-item ${escapeHtml(item.type)}" style="margin-bottom: 0.5rem;">
             <div class="item-details">
-                <div class="item-category">${item.category} <span class="recurring-badge">🔄 ${item.frequency}</span></div>
-                <div class="item-description">${item.description || ''}</div>
-                <div class="item-date">Started: ${item.startDate} | ${item.isActive ? '✅ Active' : '⏸ Inactive'}</div>
+                <div class="item-category">${escapeHtml(item.category)} <span class="recurring-badge">🔄 ${escapeHtml(item.frequency)}</span></div>
+                <div class="item-description">${escapeHtml(item.description || '')}</div>
+                <div class="item-date">Started: ${escapeHtml(item.startDate)} | ${escapeHtml(item.isActive ? '✅ Active' : '⏸ Inactive')}</div>
             </div>
-            <div class="item-amount ${item.type}">Rs. ${parseFloat(item.amount).toLocaleString()}</div>
+            <div class="item-amount ${escapeHtml(item.type)}">Rs. ${parseFloat(item.amount).toLocaleString()}</div>
             <div class="item-actions">
-                <button class="icon-btn" onclick='showRecurringForm(${JSON.stringify(item).replace(/'/g, "&apos;")})'>✏️</button>
-                <button class="icon-btn" onclick="deleteRecurring(${item.id})">🗑️</button>
+                <button class="icon-btn" onclick='showRecurringForm(${safeJsonStringify(item)})'>✏️</button>
+                <button class="icon-btn" onclick="deleteRecurring(${Number(item.id)})">🗑️</button>
             </div>
         </div>
     `).join('');
@@ -3699,6 +3716,7 @@ async function processPendingSMSTransactions() {
         let processedCount = 0;
         let duplicateCount = 0;
         let errorCount = 0;
+        const failedPending = [];
         
         for (const transaction of allTransactions) {
             try {
@@ -3706,6 +3724,7 @@ async function processPendingSMSTransactions() {
                 const trackerData = await convertSMSTransactionToTracker(transaction);
                 
                 if (!trackerData) {
+                    if (pendingTransactions.includes(transaction)) failedPending.push(transaction);
                     errorCount++;
                     continue;
                 }
@@ -3717,9 +3736,6 @@ async function processPendingSMSTransactions() {
                     continue;
                 }
                 
-                // Add to existing signatures to avoid duplicates within this batch
-                existingSignatures.add(transactionSignature);
-                
                 // Determine if income or expense
                 const isIncome = await determineTransactionType(trackerData);
                 
@@ -3729,16 +3745,19 @@ async function processPendingSMSTransactions() {
                     await expenseDB.add(trackerData);
                 }
                 
+                existingSignatures.add(transactionSignature);
                 processedCount++;
                 
             } catch (error) {
+                if (pendingTransactions.includes(transaction)) failedPending.push(transaction);
                 console.error('Error processing SMS transaction:', error, transaction);
                 errorCount++;
             }
         }
         
-        // Clear processed transactions from localStorage
-        localStorage.removeItem('pendingTrackerTransactions');
+        // Preserve failed pending records so they can be retried.
+        if (failedPending.length) localStorage.setItem('pendingTrackerTransactions', JSON.stringify(failedPending));
+        else localStorage.removeItem('pendingTrackerTransactions');
         
         // Update SMS process button state
         updateSMSProcessButton();
@@ -3997,11 +4016,11 @@ async function showSMSImportPreview(transactions) {
                 <div style="border-bottom: 1px solid #eee; padding: 0.5rem 0;">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <div>
-                            <strong>${date}</strong> - ${description}
-                            <div style="color: #666; font-size: 0.9rem;">${t.bank || 'Unknown Bank'}</div>
+                            <strong>${escapeHtml(date)}</strong> - ${escapeHtml(description)}
+                            <div style="color: #666; font-size: 0.9rem;">${escapeHtml(t.bank || 'Unknown Bank')}</div>
                         </div>
                         <div style="text-align: right;">
-                            <div style="font-weight: bold; color: ${t.type === 'credit' ? 'green' : 'red'}">
+                            <div style="font-weight: bold; color: ${escapeHtml(t.type === 'credit' ? 'green' : 'red')}">
                                 ${amount}
                             </div>
                             <div style="color: #666; font-size: 0.8rem;">${type}</div>
@@ -4098,21 +4117,21 @@ async function renderTrackerList() {
         const amountInNPR = convertCurrency(parseFloat(item.amount), item.currency || 'NPR', 'NPR');
         
         return `
-            <div class="tracker-item ${item.type}">
+            <div class="tracker-item ${escapeHtml(item.type)}">
                 <div class="item-details">
-                    <div class="item-category">${item.category}</div>
-                    <div class="item-description">${item.description || ''}</div>
-                    <div class="item-date">${item.date_bs}</div>
+                    <div class="item-category">${escapeHtml(item.category)}</div>
+                    <div class="item-description">${escapeHtml(item.description || '')}</div>
+                    <div class="item-date">${escapeHtml(item.date_bs)}</div>
                 </div>
                 <div>
-                    <div class="item-amount ${item.type}">
-                        ${currencySymbol} ${parseFloat(item.amount).toLocaleString()}
+                    <div class="item-amount ${escapeHtml(item.type)}">
+                        ${escapeHtml(currencySymbol)} ${parseFloat(item.amount).toLocaleString()}
                         ${item.currency !== 'NPR' ? `<span class="currency-badge">≈ रू ${amountInNPR.toLocaleString()}</span>` : ''}
                     </div>
                 </div>
                 <div class="item-actions">
-                    <button class="icon-btn" onclick='editTransaction("${item.type}", ${item.id})' title="Edit Transaction">✏️</button>
-                    <button class="icon-btn" onclick="deleteTransaction('${item.type}', ${item.id})" title="Delete Transaction">🗑️</button>
+                    <button class="icon-btn" onclick='editTransaction(${safeJsonStringify(item.type)}, ${Number(item.id)})' title="Edit Transaction">✏️</button>
+                    <button class="icon-btn" onclick="deleteTransaction(${safeJsonStringify(item.type)}, ${Number(item.id)})" title="Delete Transaction">🗑️</button>
                 </div>
             </div>
         `;
@@ -4178,15 +4197,15 @@ function showShoppingForm(item = null) {
         <form id="shoppingForm">
             <div class="form-group">
                 <label>Item Name</label>
-                <input type="text" id="itemName" value="${item ? item.name : ''}" required>
+                <input type="text" id="itemName" value="${escapeHtml(item ? item.name : '')}" required>
             </div>
             <div class="form-group">
                 <label>Quantity</label>
-                <input type="text" id="itemQuantity" value="${item ? item.quantity : ''}">
+                <input type="text" id="itemQuantity" value="${escapeHtml(item ? item.quantity : '')}">
             </div>
             <div class="form-group">
                 <label>Expected Price (Rs.)</label>
-                <input type="number" id="itemPrice" step="0.01" value="${item ? item.expectedPrice : ''}">
+                <input type="number" id="itemPrice" step="0.01" value="${escapeHtml(item ? item.expectedPrice : '')}">
             </div>
             <div class="form-actions">
                 <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
@@ -4244,17 +4263,17 @@ async function renderShoppingList() {
     }
 
     list.innerHTML = items.map(item => `
-        <div class="shopping-item ${item.status}">
+        <div class="shopping-item ${escapeHtml(item.status)}">
             <input type="checkbox" class="checkbox-custom" ${item.status === 'purchased' ? 'checked' : ''} 
-                   onchange="toggleShoppingStatus(${item.id}, this.checked)">
+                   onchange="toggleShoppingStatus(${Number(item.id)}, this.checked)">
             <div class="item-details" style="flex: 1;">
-                <div class="item-description">${item.name}</div>
-                <div class="item-date">Qty: ${item.quantity || 'N/A'} | Expected: Rs. ${item.expectedPrice.toLocaleString()}</div>
-                ${item.actualPrice ? `<div class="item-date">Actual: Rs. ${item.actualPrice.toLocaleString()}</div>` : ''}
+                <div class="item-description">${escapeHtml(item.name)}</div>
+                <div class="item-date">Qty: ${escapeHtml(item.quantity || 'N/A')} | Expected: Rs. ${escapeHtml(item.expectedPrice.toLocaleString())}</div>
+                ${item.actualPrice ? `<div class="item-date">Actual: Rs. ${escapeHtml(item.actualPrice.toLocaleString())}</div>` : ''}
             </div>
             <div class="item-actions">
-                <button class="icon-btn" onclick='showShoppingForm(${JSON.stringify(item).replace(/'/g, "&apos;")})'>✏️</button>
-                <button class="icon-btn" onclick="deleteShoppingItem(${item.id})">🗑️</button>
+                <button class="icon-btn" onclick='showShoppingForm(${safeJsonStringify(item)})'>✏️</button>
+                <button class="icon-btn" onclick="deleteShoppingItem(${Number(item.id)})">🗑️</button>
             </div>
         </div>
     `).join('');
@@ -4319,15 +4338,15 @@ function showHolidayForm(holiday = null) {
         <form id="holidayForm">
             <div class="form-group">
                 <label>Date (BS)</label>
-                <input type="text" id="holidayDateBs" value="${holiday ? holiday.date_bs : ''}" required>
+                <input type="text" id="holidayDateBs" value="${escapeHtml(holiday ? holiday.date_bs : '')}" required>
             </div>
             <div class="form-group">
                 <label>Date (AD)</label>
-                <input type="date" id="holidayDateAd" value="${holiday ? holiday.date_ad : ''}" required>
+                <input type="date" id="holidayDateAd" value="${escapeHtml(holiday ? holiday.date_ad : '')}" required>
             </div>
             <div class="form-group">
                 <label>Holiday Name</label>
-                <input type="text" id="holidayName" value="${holiday ? holiday.name : ''}" required>
+                <input type="text" id="holidayName" value="${escapeHtml(holiday ? holiday.name : '')}" required>
             </div>
             <div class="form-group">
                 <label>Type</label>
@@ -4387,12 +4406,12 @@ async function renderHolidayList() {
     list.innerHTML = holidays.sort((a, b) => a.date_bs.localeCompare(b.date_bs)).map(holiday => `
         <div class="holiday-item">
             <div>
-                <strong>${holiday.name}</strong><br>
-                <small>${holiday.date_bs} (${holiday.date_ad})</small>
+                <strong>${escapeHtml(holiday.name)}</strong><br>
+                <small>${escapeHtml(holiday.date_bs)} (${escapeHtml(holiday.date_ad)})</small>
             </div>
             <div>
-                <button class="icon-btn" onclick='showHolidayForm(${JSON.stringify(holiday).replace(/'/g, "&apos;")})'>✏️</button>
-                <button class="icon-btn" onclick="deleteHoliday(${holiday.id})">🗑️</button>
+                <button class="icon-btn" onclick='showHolidayForm(${safeJsonStringify(holiday)})'>✏️</button>
+                <button class="icon-btn" onclick="deleteHoliday(${Number(holiday.id)})">🗑️</button>
             </div>
         </div>
     `).join('');
@@ -4415,9 +4434,11 @@ async function deleteHoliday(id) {
 // Settings
 function toggleDarkMode(e) {
     if (e.target.checked) {
+        document.documentElement.setAttribute('data-theme', 'dark');
         document.body.setAttribute('data-theme', 'dark');
         localStorage.setItem('theme', 'dark');
     } else {
+        document.documentElement.setAttribute('data-theme', 'light');
         document.body.removeAttribute('data-theme');
         localStorage.setItem('theme', 'light');
     }
@@ -4621,6 +4642,7 @@ function showModal(content) {
 
 function closeModal() {
     document.getElementById('modal').classList.remove('active');
+    document.getElementById('modalBody').replaceChildren();
 }
 
 function downloadFile(content, filename, type) {
@@ -5036,7 +5058,7 @@ function generateDuplicateResultsHTML(allDuplicates, totalDuplicates) {
             <div class="duplicate-module">
                 <div class="duplicate-module-header">
                     <div class="duplicate-module-title">
-                        ${getModuleIcon(moduleName)} ${moduleName}
+                        ${getModuleIcon(moduleName)} ${escapeHtml(moduleName)}
                     </div>
                     <span class="duplicate-count">${moduleData.duplicates.length} duplicate(s)</span>
                 </div>
@@ -5049,12 +5071,12 @@ function generateDuplicateResultsHTML(allDuplicates, totalDuplicates) {
                 html += `
                     <div class="duplicate-item">
                         <div class="duplicate-item-info">
-                            ${moduleData.displayFn(item)}
+                            ${escapeHtml(moduleData.displayFn(item))}
                             ${isFirst ? '<span style="color: #27ae60; font-weight: 500;"> (Original)</span>' : '<span style="color: #e74c3c; font-weight: 500;"> (Duplicate)</span>'}
                         </div>
                         <div class="duplicate-item-actions">
                             ${!isFirst ? `
-                                <button class="btn-delete-single" onclick="deleteDuplicateItem('${moduleName}', ${item.id})">
+                                <button class="btn-delete-single" onclick="deleteDuplicateItem(${safeJsonStringify(moduleName)}, ${Number(item.id)})">
                                     🗑️ Delete
                                 </button>
                             ` : ''}
@@ -5067,10 +5089,10 @@ function generateDuplicateResultsHTML(allDuplicates, totalDuplicates) {
         html += `
                 </div>
                 <div class="duplicate-module-actions">
-                    <button class="btn-keep-first" onclick="keepFirstItems('${moduleName}')">
+                    <button class="btn-keep-first" onclick="keepFirstItems(${safeJsonStringify(moduleName)})">
                         ✅ Keep First, Delete Rest
                     </button>
-                    <button class="btn-delete-all-duplicates" onclick="deleteAllDuplicates('${moduleName}')">
+                    <button class="btn-delete-all-duplicates" onclick="deleteAllDuplicates(${safeJsonStringify(moduleName)})">
                         🗑️ Delete All Duplicates
                     </button>
                 </div>
@@ -5612,22 +5634,22 @@ function displaySMSPreview(parsed) {
     
     detailsDiv.innerHTML = `
         <div class="parsed-item">
-            <strong>Amount:</strong> Rs. ${parsed.amount.toLocaleString()}
+            <strong>Amount:</strong> Rs. ${escapeHtml(parsed.amount.toLocaleString())}
         </div>
         <div class="parsed-item">
             <strong>Type:</strong> <span style="color: ${typeColor};">${typeIcon} ${typeText}</span>
         </div>
         <div class="parsed-item">
-            <strong>Bank:</strong> ${parsed.bank}
+            <strong>Bank:</strong> ${escapeHtml(parsed.bank)}
         </div>
         <div class="parsed-item">
-            <strong>Date:</strong> ${parsed.date.toLocaleDateString()}
+            <strong>Date:</strong> ${escapeHtml(parsed.date.toLocaleDateString())}
         </div>
         <div class="parsed-item">
-            <strong>Description:</strong> ${parsed.remarks || 'Bank Transaction'}
+            <strong>Description:</strong> ${escapeHtml(parsed.remarks || 'Bank Transaction')}
         </div>
         <div class="parsed-item">
-            <strong>Confidence:</strong> ${parsed.confidence}%
+            <strong>Confidence:</strong> ${escapeHtml(parsed.confidence)}%
         </div>
     `;
     
@@ -5764,7 +5786,7 @@ function updateRecentSMSTransactions() {
             const icon     = isIncome ? '⬇️' : '⬆️';
             const amt      = (t.amount || 0).toLocaleString();
             const bankTag  = t.bank
-                ? '<span style="background:#e5e7eb;border-radius:4px;padding:1px 6px;font-size:11px;">' + t.bank + '</span>'
+                ? '<span style="background:#e5e7eb;border-radius:4px;padding:1px 6px;font-size:11px;">' + escapeHtml(t.bank) + '</span>'
                 : '';
             return '<div style="display:flex;align-items:center;justify-content:space-between;' +
                        'padding:10px 12px;margin-bottom:8px;border-radius:8px;' +
@@ -5772,11 +5794,11 @@ function updateRecentSMSTransactions() {
                      '<div style="flex:1;">' +
                        '<div style="font-weight:600;color:' + color + ';">' + icon + ' Rs. ' + amt + '</div>' +
                        '<div style="font-size:12px;color:#6b7280;margin-top:2px;">' +
-                         (t.description || 'Bank Transaction') + ' ' + bankTag +
+                         escapeHtml(t.description || 'Bank Transaction') + ' ' + bankTag +
                        '</div>' +
-                       '<div style="font-size:11px;color:#9ca3af;">' + (t.date_bs || '') + '</div>' +
+                       '<div style="font-size:11px;color:#9ca3af;">' + escapeHtml(t.date_bs || '') + '</div>' +
                      '</div>' +
-                     '<button onclick="deleteSMSTransaction(' + t.id + ',\'' + t._kind + '\')" ' +
+                     '<button onclick="deleteSMSTransaction(' + Number(t.id) + ',\'' + (t._kind === 'income' ? 'income' : 'expense') + '\')" ' +
                        'style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:16px;padding:4px 8px;" ' +
                        'title="Delete">🗑️</button>' +
                    '</div>';

@@ -6609,3 +6609,314 @@ textarea:focus-visible {
 /* ========================================
    END OF STYLESHEET
    ======================================== */
+/* Main navigation: compact, visible and touch-friendly at every width. */
+.nav-tabs {
+    position: relative;
+    top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.6rem max(1rem, calc((100% - 1400px) / 2));
+    overflow: visible;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border-color);
+    box-shadow: 0 5px 20px rgba(34, 48, 69, 0.06);
+}
+.nav-tab {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.65rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.25;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+.nav-tab.active {
+    color: var(--primary-dark);
+    background: rgba(var(--primary-rgb), 0.12);
+    border-color: rgba(var(--primary-rgb), 0.22);
+}
+.nav-tab:hover:not(.active) {
+    background: var(--hover-bg);
+}
+.nav-tab:focus-visible {
+    outline: 3px solid var(--primary-color);
+    outline-offset: 2px;
+}
+.date-tools {
+    margin: 1rem 0;
+    padding: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--card-bg);
+    box-shadow: var(--shadow);
+}
+.date-tools summary {
+    cursor: pointer;
+    color: var(--text-primary);
+    font-weight: 700;
+}
+.date-tools p { margin: 0.75rem 0; }
+.date-tools hr { margin: 1rem 0; border: 0; border-top: 1px solid var(--border-color); }
+
+@media (max-width: 768px) {
+    /* A non-sticky header leaves room for the calendar on short screens. */
+    .app-header { position: relative; }
+    .nav-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.3rem;
+        padding: 0.5rem;
+    }
+    .nav-tab {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        min-height: 48px;
+        padding: 0.4rem 0.2rem;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        font-size: clamp(0.66rem, 2.5vw, 0.78rem);
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .nav-tab.active { border-color: rgba(var(--primary-rgb), 0.25); }
+}
+@media (max-width: 320px) {
+    .nav-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* The date tools use a deliberate high-contrast palette, independent of the
+   device's colour scheme and the app's user-selected theme. */
+.date-tools {
+    color: #243047;
+    background: #fff;
+    border: 1px solid #e5e8ef;
+    border-radius: 18px;
+    padding: clamp(1rem, 2.5vw, 1.5rem);
+    box-shadow: 0 8px 28px rgba(31, 41, 65, 0.08);
+}
+.date-tools summary {
+    color: #243047;
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+}
+.date-tools p { color: #4b5870; }
+.date-tools .form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 1rem 0;
+}
+.date-tools .form-group { min-width: 0; margin: 0; }
+.date-tools label {
+    display: block;
+    margin-bottom: 0.4rem;
+    color: #34435a;
+    font-size: 0.875rem;
+    font-weight: 700;
+}
+.date-tools input {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 0.65rem 0.8rem;
+    color: #1f2d42;
+    background: #f8f9fc;
+    border: 1px solid #cbd3df;
+    border-radius: 10px;
+    font: inherit;
+}
+.date-tools input::placeholder { color: #64748b; opacity: 1; }
+.date-tools input:focus-visible, .date-tools button:focus-visible, .date-tools summary:focus-visible {
+    outline: 3px solid #f28b82;
+    outline-offset: 2px;
+}
+.date-tools button {
+    min-height: 44px;
+    margin: 0.15rem 0.35rem 0.15rem 0;
+    padding: 0.6rem 1rem;
+    border: 0;
+    border-radius: 10px;
+    background: #b83a48;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.date-tools button:hover { background: #922c39; }
+.date-tools #dateToolResult { color: #263d5b; font-weight: 700; }
+[data-theme="dark"] .date-tools {
+    color: #edf2fa;
+    background: #1d2a43;
+    border-color: #40516d;
+}
+[data-theme="dark"] .date-tools summary,
+[data-theme="dark"] .date-tools label,
+[data-theme="dark"] .date-tools #dateToolResult { color: #f0f5ff; }
+[data-theme="dark"] .date-tools p { color: #d0dbeb; }
+[data-theme="dark"] .date-tools input {
+    color: #f0f5ff;
+    background: #111d30;
+    border-color: #7184a2;
+}
+[data-theme="dark"] .date-tools input::placeholder { color: #b8c7dd; }
+
+@media (max-width: 768px) {
+    .nav-tabs {
+        width: 100%;
+        max-width: 100%;
+        overflow: clip;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .nav-tabs .nav-tab { width: 100%; max-width: 100%; }
+    .date-tools .form-row { grid-template-columns: 1fr; gap: 0.75rem; }
+}
+@media (max-width: 320px) {
+    .nav-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Date tools: one explicit, high-contrast palette in light and dark modes. */
+html body .date-tools.date-tools {
+    color-scheme: light;
+    color: #f8fafc;
+    background: #14253c;
+    border: 1px solid #40546e;
+    border-radius: 18px;
+    padding: 0;
+    box-shadow: 0 10px 28px rgba(16, 30, 48, 0.2);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+html body .date-tools.date-tools summary {
+    padding: 1rem 1.25rem;
+    color: #ffffff;
+    font-size: 1.1rem;
+    font-weight: 750;
+    line-height: 1.4;
+    cursor: pointer;
+}
+html body .date-tools.date-tools summary::marker { color: #ffce9f; }
+html body .date-tools.date-tools .date-tools-content { padding: 0 1.25rem 1.25rem; }
+html body .date-tools.date-tools .date-tools-note {
+    margin: 0 0 1rem;
+    color: #d7e6f7;
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+html body .date-tools.date-tools .date-tool-section {
+    margin-top: 0.85rem;
+    padding: 1rem;
+    border: 1px solid #50647d;
+    border-radius: 12px;
+    background: #203650;
+}
+html body .date-tools.date-tools h3 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 1.05rem;
+    font-weight: 750;
+    line-height: 1.4;
+}
+html body .date-tools.date-tools .date-tool-section > p {
+    margin: 0.25rem 0 0;
+    color: #e0eaf5;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+html body .date-tools.date-tools .form-row { margin: 1rem 0; }
+html body .date-tools.date-tools .form-group label {
+    margin-bottom: 0.4rem;
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+html body .date-tools.date-tools .form-group input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.7rem 0.8rem;
+    color: #14253c;
+    -webkit-text-fill-color: #14253c;
+    background: #ffffff;
+    border: 2px solid #bdcce0;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
+html body .date-tools.date-tools .form-group input::placeholder {
+    color: #52637b;
+    -webkit-text-fill-color: #52637b;
+    opacity: 1;
+    font-weight: 400;
+}
+html body .date-tools.date-tools .date-tool-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+html body .date-tools.date-tools .date-tool-actions button {
+    min-height: 46px;
+    margin: 0;
+    padding: 0.65rem 1.1rem;
+    color: #17283c;
+    background: #ffd19f;
+    border: 1px solid #ffd19f;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 750;
+}
+html body .date-tools.date-tools .date-tool-actions button:hover { background: #ffb978; }
+html body .date-tools.date-tools :is(input, button, summary):focus-visible {
+    outline: 3px solid #ffce9f;
+    outline-offset: 3px;
+}
+html body .date-tools.date-tools #dateToolResult {
+    margin: 1rem 0 0;
+    padding: 0.8rem 1rem;
+    color: #ffffff;
+    background: #304965;
+    border-left: 4px solid #ffd19f;
+    border-radius: 7px;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.5;
+}
+html body .date-tools.date-tools #dateToolResult:empty { display: none; }
+@media (max-width: 480px) {
+    html body .date-tools.date-tools summary { padding: 0.9rem 1rem; }
+    html body .date-tools.date-tools .date-tools-content { padding: 0 1rem 1rem; }
+    html body .date-tools.date-tools .date-tool-section { padding: 0.85rem; }
+}
+
+/* Keep every main navigation item visible without horizontal scrolling. */
+@media (max-width: 768px) {
+    nav.nav-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: minmax(52px, auto);
+        width: 100%;
+        max-width: 100%;
+        gap: 6px;
+        padding: 8px;
+        overflow: visible;
+    }
+    nav.nav-tabs > button.nav-tab {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        min-height: 52px;
+        padding: 6px 4px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
+        text-align: center;
+        font-size: clamp(0.7rem, 3vw, 0.82rem);
+    }
+}
