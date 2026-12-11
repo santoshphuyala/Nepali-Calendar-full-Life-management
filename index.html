@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Complete Nepali Calendar with Finance, Insurance, Vehicle, Subscription Management">
     <meta name="theme-color" content="#4A90E2">
-    <title>Nepali Calendar 2082–2092 - Complete Manager</title>
+    <title>Nepali Calendar 2000–2199 - Complete Manager</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2.8">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='80'>📅</text></svg>">
 </head>
 <body>
@@ -33,7 +33,7 @@
     </header>
 
     <!-- Navigation Tabs -->
-    <nav class="nav-tabs">
+    <nav class="nav-tabs" aria-label="Main navigation">
         <button class="nav-tab active" data-view="calendar">📅 Calendar</button>
         <button class="nav-tab" data-view="tracker">💰 Finance Tracker</button>
         <button class="nav-tab" data-view="financial">💳 Financial Manager</button>
@@ -48,6 +48,31 @@
         
         <!-- Calendar View -->
         <section id="calendarView" class="view active">
+            <details class="date-tools">
+                <summary>📅 Date converter &amp; age calculator</summary>
+                <div class="date-tools-content">
+                    <p class="date-tools-note">BS 2000–2199 · Future dates include projections and are estimates.</p>
+                    <section class="date-tool-section" aria-labelledby="converter-heading">
+                        <h3 id="converter-heading">BS / AD converter</h3>
+                        <p>Enter a date in either calendar, then choose a direction.</p>
+                        <div class="form-row">
+                            <div class="form-group"><label for="toolBsDate">BS date</label><input id="toolBsDate" type="text" placeholder="YYYY/MM/DD" autocomplete="off"></div>
+                            <div class="form-group"><label for="toolAdDate">AD date</label><input id="toolAdDate" data-no-bs-picker type="text" placeholder="YYYY-MM-DD" autocomplete="off"></div>
+                        </div>
+                        <div class="date-tool-actions"><button type="button" id="toolBsToAd">BS → AD</button><button type="button" id="toolAdToBs">AD → BS</button></div>
+                    </section>
+                    <section class="date-tool-section" aria-labelledby="age-heading">
+                        <h3 id="age-heading">Age calculator</h3>
+                        <p>Calculate age between two BS dates.</p>
+                        <div class="form-row">
+                            <div class="form-group"><label for="ageBirthDate">Birth date (BS)</label><input id="ageBirthDate" type="text" placeholder="YYYY/MM/DD" autocomplete="off"></div>
+                            <div class="form-group"><label for="ageAsOfDate">Age as of (BS)</label><input id="ageAsOfDate" type="text" placeholder="YYYY/MM/DD" autocomplete="off"></div>
+                        </div>
+                        <div class="date-tool-actions"><button type="button" id="calculateAge">Calculate age</button></div>
+                    </section>
+                    <p id="dateToolResult" role="status" aria-live="polite"></p>
+                </div>
+            </details>
             <!-- View Switcher -->
             <div class="view-switcher">
                 <button class="view-switch-btn" data-calendar-view="year">Year</button>
@@ -1236,7 +1261,7 @@
                 <!-- App Info -->
                 <div class="setting-section">
                     <h3>ℹ️ About</h3>
-                    <p><strong>App:</strong> Nepali Calendar 2082–2092 Complete Manager</p>
+                    <p><strong>App:</strong> Nepali Calendar 2000–2199 Complete Manager</p>
                     <p><strong>Version:</strong> 2.0.0</p>
                     <p><strong>Modules:</strong> Calendar, Finance, Insurance, Vehicle, Subscriptions, Custom Data</p>
                     <p><strong>Developer:</strong> Santosh Phuyal</p>
@@ -1302,6 +1327,7 @@
     <script src="import-export.js"></script>
     <script src="medicine-tracker.js"></script>
     <script src="nepali-date-picker.js"></script>
+    <script src="date-tools.js"></script>
     <script src="app.js"></script>
     <script src="notification.js"></script>
     
@@ -1326,7 +1352,7 @@
     <footer class="developer-footer">
         <div class="developer-info">
             <div class="app-details">
-                <span class="app-name">Nepali Calendar 2082–2092</span>
+                <span class="app-name">Nepali Calendar 2000–2199</span>
                 <span class="version">v2.0.0</span>
             </div>
             <div class="developer-details">

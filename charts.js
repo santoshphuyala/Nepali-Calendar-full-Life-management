@@ -31,7 +31,7 @@ async function renderTrendChart(bsYear, bsMonth) {
             year--;
         }
 
-        if (year < 2082) continue;
+        if (year < BS_MIN_YEAR || year > BS_MAX_YEAR) continue;
 
         months.push(`${getNepaliMonthName(month).substring(0, 3)} ${year}`);
         const monthData = await getMonthData(year, month);

@@ -137,8 +137,8 @@ const NotificationManager = (() => {
         const t = NOTIF_TYPES[type] || NOTIF_TYPES.NOTE;
         const n = new Notification(title, {
             body,
-            icon:  `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='85'>${encodeURIComponent(t.icon)}</text></svg>`,
-            badge: `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='${encodeURIComponent(t.color)}'/></svg>`,
+            icon:  `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='85'>${escapeHtml(encodeURIComponent(t.icon))}</text></svg>`,
+            badge: `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='${escapeHtml(encodeURIComponent(t.color))}'/></svg>`,
             tag: id, requireInteraction,
         });
         n.onclick = () => {
@@ -651,10 +651,10 @@ const NotificationManager = (() => {
             <div class="ph-breakdown">
                 ${sources.filter(s => s !== 'all' && bySource[s] > 0).map(s => {
                     const t = NOTIF_TYPES[HISTORY_SOURCE_MAP[s]];
-                    return `<div class="ph-breakdown-item" style="border-color:${t.color}20">
-                        <span>${t.icon}</span>
-                        <span class="ph-breakdown-label">${t.label}</span>
-                        <span class="ph-breakdown-val" style="color:${t.color}">
+                    return `<div class="ph-breakdown-item" style="border-color:${escapeHtml(t.color)}20">
+                        <span>${escapeHtml(t.icon)}</span>
+                        <span class="ph-breakdown-label">${escapeHtml(t.label)}</span>
+                        <span class="ph-breakdown-val" style="color:${escapeHtml(t.color)}">
                             रू ${Math.round(bySource[s]).toLocaleString()}
                         </span>
                     </div>`;
@@ -671,7 +671,7 @@ const NotificationManager = (() => {
                       : s === 'recurring'   ? '🔄 Recurring'
                       :                      '🚗 Vehicle'}
                     ${s !== 'all' && history.filter(r=>r.source===s).length > 0
-                        ? `<span class="ph-tab-count">${history.filter(r=>r.source===s).length}</span>` : ''}
+                        ? `<span class="ph-tab-count">${escapeHtml(history.filter(r=>r.source===s).length)}</span>` : ''}
                 </button>`).join('')}
             </div>
 
@@ -704,24 +704,24 @@ const NotificationManager = (() => {
             const sym     = r.currency === 'NPR' ? 'रू' : r.currency;
             return `
             <div class="ph-row">
-                <div class="ph-row-icon" style="background:${t.color}20;color:${t.color}">${t.icon}</div>
+                <div class="ph-row-icon" style="background:${escapeHtml(t.color)}20;color:${escapeHtml(t.color)}">${escapeHtml(t.icon)}</div>
                 <div class="ph-row-main">
-                    <div class="ph-row-name">${r.itemName}</div>
+                    <div class="ph-row-name">${escapeHtml(r.itemName)}</div>
                     <div class="ph-row-meta">
-                        ${r.meta?.provider     ? `<span>🏢 ${r.meta.provider}</span>`     : ''}
-                        ${r.meta?.policyNumber ? `<span>📋 ${r.meta.policyNumber}</span>` : ''}
-                        ${r.paymentMethod !== '—' ? `<span>💳 ${r.paymentMethod}</span>`  : ''}
-                        ${r.notes              ? `<span>📝 ${r.notes}</span>`             : ''}
+                        ${r.meta?.provider     ? `<span>🏢 ${escapeHtml(r.meta.provider)}</span>`     : ''}
+                        ${r.meta?.policyNumber ? `<span>📋 ${escapeHtml(r.meta.policyNumber)}</span>` : ''}
+                        ${r.paymentMethod !== '—' ? `<span>💳 ${escapeHtml(r.paymentMethod)}</span>`  : ''}
+                        ${r.notes              ? `<span>📝 ${escapeHtml(r.notes)}</span>`             : ''}
                     </div>
                     <div class="ph-row-dates">
-                        <span>Paid: <strong>${r.paidDateBs||'—'}</strong></span>
-                        ${r.dueDateBs ? `<span>Due/Renewed to: ${r.dueDateBs}</span>` : ''}
+                        <span>Paid: <strong>${escapeHtml(r.paidDateBs||'—')}</strong></span>
+                        ${r.dueDateBs ? `<span>Due/Renewed to: ${escapeHtml(r.dueDateBs)}</span>` : ''}
                     </div>
                 </div>
                 <div class="ph-row-right">
-                    <div class="ph-row-amount">${sym} ${parseFloat(r.amount).toLocaleString()}</div>
-                    <div class="ph-row-source-tag" style="color:${t.color}">${t.label}</div>
-                    <button class="ph-delete-btn" data-id="${r.id}" title="Delete">🗑</button>
+                    <div class="ph-row-amount">${escapeHtml(sym)} ${parseFloat(r.amount).toLocaleString()}</div>
+                    <div class="ph-row-source-tag" style="color:${escapeHtml(t.color)}">${escapeHtml(t.label)}</div>
+                    <button class="ph-delete-btn" data-id="${escapeHtml(r.id)}" title="Delete">🗑</button>
                 </div>
             </div>`;
         }).join('');
@@ -849,22 +849,22 @@ const NotificationManager = (() => {
         const urgCls = n.daysBefore === 0 ? 'urgent' : n.daysBefore === 1 ? 'critical'
                      : n.daysBefore <= 5  ? 'warning' : '';
         return `
-        <div class="notif-item ${n.read?'read':'unread'} ${urgCls}"
-             onclick="NotificationManager.markRead('${n.id}');this.classList.replace('unread','read')">
-            <div class="notif-item-icon" style="background:${t.color}20;color:${t.color}">${t.icon}</div>
+        <div class="notif-item ${escapeHtml(n.read?'read':'unread')} ${urgCls}"
+             onclick="NotificationManager.markRead(${safeJsonStringify(n.id)});this.classList.replace('unread','read')">
+            <div class="notif-item-icon" style="background:${escapeHtml(t.color)}20;color:${escapeHtml(t.color)}">${escapeHtml(t.icon)}</div>
             <div class="notif-item-content">
-                <div class="notif-item-title">${n.title}</div>
-                <div class="notif-item-body">${n.body}</div>
+                <div class="notif-item-title">${escapeHtml(n.title)}</div>
+                <div class="notif-item-body">${escapeHtml(n.body)}</div>
                 <div class="notif-item-meta">
-                    <span class="notif-type-tag" style="color:${t.color}">${t.label}</span>
-                    <span class="notif-time">${_timeAgo(n.createdAt)}</span>
+                    <span class="notif-type-tag" style="color:${escapeHtml(t.color)}">${escapeHtml(t.label)}</span>
+                    <span class="notif-time">${escapeHtml(_timeAgo(n.createdAt))}</span>
                 </div>
             </div>
             <div class="notif-item-actions">
                 <button class="notif-snooze-btn" title="Snooze 1 day"
-                    onclick="event.stopPropagation();NotificationManager.snooze('${n.id}',1440);this.closest('.notif-item').remove()">💤</button>
+                    onclick="event.stopPropagation();NotificationManager.snooze(${safeJsonStringify(n.id)},1440);this.closest('.notif-item').remove()">💤</button>
                 <button class="notif-dismiss-btn" title="Dismiss"
-                    onclick="event.stopPropagation();NotificationManager.dismiss('${n.id}');this.closest('.notif-item').remove();NotificationManager.updateBadge()">✕</button>
+                    onclick="event.stopPropagation();NotificationManager.dismiss(${safeJsonStringify(n.id)});this.closest('.notif-item').remove();NotificationManager.updateBadge()">✕</button>
             </div>
         </div>`;
     }

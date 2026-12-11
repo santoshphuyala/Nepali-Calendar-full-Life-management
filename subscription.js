@@ -43,7 +43,7 @@ function showSubscriptionForm(subscription = null) {
         <form id="subscriptionForm">
             <div class="form-group">
                 <label>Service Name</label>
-                <input type="text" id="subName" value="${subscription ? subscription.name : ''}" placeholder="e.g., Netflix, Spotify" required>
+                <input type="text" id="subName" value="${escapeHtml(subscription ? subscription.name : '')}" placeholder="e.g., Netflix, Spotify" required>
             </div>
             <div class="form-group">
                 <label>Category</label>
@@ -60,7 +60,7 @@ function showSubscriptionForm(subscription = null) {
             </div>
             <div class="form-group">
                 <label>Cost</label>
-                <input type="number" id="subCost" value="${subscription ? subscription.cost : ''}" step="0.01" required>
+                <input type="number" id="subCost" value="${escapeHtml(subscription ? subscription.cost : '')}" step="0.01" required>
             </div>
             <div class="form-group">
                 <label>Currency</label>
@@ -81,11 +81,11 @@ function showSubscriptionForm(subscription = null) {
             </div>
             <div class="form-group">
                 <label>Next Renewal Date (BS)</label>
-                <input type="text" id="subRenewalDate" value="${subscription ? subscription.renewalDate : nextMonth}" required>
+                <input type="text" id="subRenewalDate" value="${escapeHtml(subscription ? subscription.renewalDate : nextMonth)}" required>
             </div>
             <div class="form-group">
                 <label>Payment Method</label>
-                <input type="text" id="subPaymentMethod" value="${subscription ? subscription.paymentMethod : ''}" placeholder="e.g., Credit Card, eSewa">
+                <input type="text" id="subPaymentMethod" value="${escapeHtml(subscription ? subscription.paymentMethod : '')}" placeholder="e.g., Credit Card, eSewa">
             </div>
             <div class="form-group">
                 <label>Status</label>
@@ -103,7 +103,7 @@ function showSubscriptionForm(subscription = null) {
             </div>
             <div class="form-group">
                 <label>Notes</label>
-                <textarea id="subNotes">${subscription ? subscription.notes || '' : ''}</textarea>
+                <textarea id="subNotes">${escapeHtml(subscription ? subscription.notes || '' : '')}</textarea>
             </div>
             <div class="form-actions">
                 <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
@@ -219,37 +219,37 @@ async function renderSubscriptionList() {
         return `
             <div class="subscription-item ${statusClass}">
                 <div class="sub-header">
-                    <span class="sub-icon">${categoryIcons[sub.category]}</span>
+                    <span class="sub-icon">${escapeHtml(categoryIcons[sub.category])}</span>
                     <div class="sub-info">
-                        <h4 class="sub-name">${sub.name}</h4>
-                        <p class="sub-category">${sub.category.charAt(0).toUpperCase() + sub.category.slice(1)}</p>
+                        <h4 class="sub-name">${escapeHtml(sub.name)}</h4>
+                        <p class="sub-category">${escapeHtml(sub.category.charAt(0).toUpperCase() + sub.category.slice(1))}</p>
                     </div>
-                    <span class="sub-status-badge">${sub.status}</span>
+                    <span class="sub-status-badge">${escapeHtml(sub.status)}</span>
                 </div>
 
                 <div class="sub-details">
                     <div class="sub-cost">
-                        <span class="cost-amount">${getCurrencySymbol(sub.currency)} ${parseFloat(sub.cost).toLocaleString()}</span>
-                        <span class="cost-cycle">/ ${sub.billingCycle}</span>
-                        ${sub.currency !== 'NPR' ? `<br><small style="color: var(--text-secondary);">≈ रू ${costInNPR.toLocaleString()} / ${sub.billingCycle}</small>` : ''}
+                        <span class="cost-amount">${escapeHtml(getCurrencySymbol(sub.currency))} ${parseFloat(sub.cost).toLocaleString()}</span>
+                        <span class="cost-cycle">/ ${escapeHtml(sub.billingCycle)}</span>
+                        ${sub.currency !== 'NPR' ? `<br><small style="color: var(--text-secondary);">≈ रू ${costInNPR.toLocaleString()} / ${escapeHtml(sub.billingCycle)}</small>` : ''}
                     </div>
                     <div class="sub-renewal">
                         <span class="label">Next Renewal:</span>
-                        <span class="value ${isDueSoon ? 'text-warning' : ''}">${sub.renewalDate}</span>
+                        <span class="value ${isDueSoon ? 'text-warning' : ''}">${escapeHtml(sub.renewalDate)}</span>
                         ${isDueSoon ? '<br><span class="badge-warning">⚠ Due Soon</span>' : ''}
                     </div>
                     ${sub.paymentMethod ? `
                     <div class="sub-payment">
                         <span class="label">Payment:</span>
-                        <span class="value">${sub.paymentMethod}</span>
+                        <span class="value">${escapeHtml(sub.paymentMethod)}</span>
                     </div>
                     ` : ''}
                 </div>
 
                 <div class="sub-actions">
-                    ${sub.status === 'active' ? `<button class="btn-secondary btn-sm" onclick="renewSubscription(${sub.id})">🔄 Renew</button>` : ''}
+                    ${sub.status === 'active' ? `<button class="btn-secondary btn-sm" onclick="renewSubscription(${Number(sub.id)})">🔄 Renew</button>` : ''}
                     <button class="btn-primary btn-sm" onclick='showSubscriptionForm(${safeJsonStringify(sub)})'>✏️ Edit</button>
-                    <button class="btn-danger btn-sm" onclick="deleteSubscription(${sub.id})">🗑️ Delete</button>
+                    <button class="btn-danger btn-sm" onclick="deleteSubscription(${Number(sub.id)})">🗑️ Delete</button>
                 </div>
             </div>
         `;

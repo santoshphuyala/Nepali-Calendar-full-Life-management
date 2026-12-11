@@ -18,8 +18,8 @@
     
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="../conversion.js"></script>
-    <script src="../nepali-date-picker.js"></script>
+    <script src="conversion.js"></script>
+    <script src="nepali-date-picker.js"></script>
     
     <style>
         :root {
@@ -1952,7 +1952,7 @@
         }
 
         function populateBankSelects() {
-            const banks = BANKS.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+            const banks = BANKS.map(b => `<option value="${escapeHtml(b.name)}">${escapeHtml(b.name)}</option>`).join('');
             document.getElementById('manualBank').innerHTML = '<option value="">Select Bank</option>' + banks;
             document.getElementById('editBank').innerHTML = '<option value="">Select Bank</option>' + banks;
         }
@@ -2762,7 +2762,7 @@
             
             preview.classList.add('show');
             preview.innerHTML = `
-                <div class="parse-title"><i class="fas fa-search"></i> Detected ${parsed.source !== 'default' ? `<span style="color: var(--purple);">(${parsed.source})</span>` : ''}</div>
+                <div class="parse-title"><i class="fas fa-search"></i> Detected ${parsed.source !== 'default' ? `<span style="color: var(--purple);">(${escapeHtml(parsed.source)})</span>` : ''}</div>
                 <div class="parse-grid">
                     <div class="parse-item">
                         <div class="parse-label">Amount</div>
@@ -2776,7 +2776,7 @@
                     </div>
                     <div class="parse-item">
                         <div class="parse-label">Bank</div>
-                        <div class="parse-value">${parsed.bank}</div>
+                        <div class="parse-value">${escapeHtml(parsed.bank)}</div>
                     </div>
                     <div class="parse-item">
                         <div class="parse-label">Date</div>
@@ -2784,15 +2784,15 @@
                     </div>
                     <div class="parse-item">
                         <div class="parse-label">Account</div>
-                        <div class="parse-value" style="font-size: 0.7rem; color: var(--accent);">${parsed.account || 'N/A'}</div>
+                        <div class="parse-value" style="font-size: 0.7rem; color: var(--accent);">${escapeHtml(parsed.account || 'N/A')}</div>
                     </div>
                     <div class="parse-item">
                         <div class="parse-label">Remarks</div>
-                        <div class="parse-value" style="font-size: 0.7rem; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${parsed.remarks || 'N/A'}</div>
+                        <div class="parse-value" style="font-size: 0.7rem; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(parsed.remarks || 'N/A')}</div>
                     </div>
                     <div class="parse-item">
                         <div class="parse-label">Confidence</div>
-                        <div class="parse-value" style="color: ${parsed.confidence >= 60 ? 'var(--success)' : 'var(--warning)'}">${parsed.confidence}%</div>
+                        <div class="parse-value" style="color: ${parsed.confidence >= 60 ? 'var(--success)' : 'var(--warning)'}">${escapeHtml(parsed.confidence)}%</div>
                     </div>
                 </div>
             `;
@@ -2980,18 +2980,18 @@
                 const isSelected = state.selected.has(t.id);
                 return `
                     <div class="transaction-item ${t.type === 'credit' ? 'income' : 'expense'} ${isSelected ? 'selected' : ''}" 
-                         onclick="${state.selectMode ? `toggleSelect('${t.id}')` : `editTransaction('${t.id}')`}">
+                         onclick="${state.selectMode ? `toggleSelect(${safeInlineValue(t.id)})` : `editTransaction(${safeInlineValue(t.id)})`}">
                         ${state.selectMode ? `
                             <input type="checkbox" class="transaction-checkbox" ${isSelected ? 'checked' : ''} 
-                                   onclick="event.stopPropagation(); toggleSelect('${t.id}')">
+                                   onclick="event.stopPropagation(); toggleSelect(${safeInlineValue(t.id)})">
                         ` : ''}
                         <div class="transaction-icon">
                             <i class="fas fa-${t.type === 'credit' ? 'arrow-down' : 'arrow-up'}"></i>
                         </div>
                         <div class="transaction-info">
-                            <div class="transaction-title">${t.remarks || t.bank}</div>
+                            <div class="transaction-title">${escapeHtml(t.remarks || t.bank)}</div>
                             <div class="transaction-meta">
-                                <span><i class="fas fa-university"></i> ${t.bank}</span>
+                                <span><i class="fas fa-university"></i> ${escapeHtml(t.bank)}</span>
                                 <span><i class="fas fa-calendar"></i> ${formatDate(new Date(t.date))}</span>
                             </div>
                         </div>
@@ -3000,7 +3000,7 @@
                                 ${t.type === 'credit' ? '+' : '-'}Rs.${t.amount.toLocaleString()}
                             </div>
                             <div class="transaction-actions">
-                                <button class="btn btn-ghost btn-icon" onclick="event.stopPropagation(); confirmDeleteSingle('${t.id}')">
+                                <button class="btn btn-ghost btn-icon" onclick="event.stopPropagation(); confirmDeleteSingle(${safeInlineValue(t.id)})">
                                     <i class="fas fa-trash"></i>
                                 </button>
                             </div>
@@ -3198,7 +3198,7 @@
         
         function populateBankSelects() {
             const opts = '<option value="Unknown">Unknown</option>' + 
-                BANKS.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+                BANKS.map(b => `<option value="${escapeHtml(b.name)}">${escapeHtml(b.name)}</option>`).join('');
             document.getElementById('manualBank').innerHTML = opts;
             document.getElementById('editBank').innerHTML = opts;
         }
@@ -3230,10 +3230,11 @@
         }
 
         function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+            return String(text == null ? '' : text).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
         }
+
+        // JSON literal, escaped for its surrounding HTML attribute.
+        function safeInlineValue(value) { return escapeHtml(JSON.stringify(value)); }
 
         function download(content, filename) {
             const blob = new Blob([content], { type: 'application/json' });
@@ -3333,7 +3334,7 @@
             
             preview.classList.add('show');
             preview.innerHTML = `
-                <div class="parse-title"><i class="fas fa-search"></i> Test Result - ${parsed.source !== 'default' ? `<span style="color: var(--purple);">(${parsed.source})</span>` : ''}</div>
+                <div class="parse-title"><i class="fas fa-search"></i> Test Result - ${parsed.source !== 'default' ? `<span style="color: var(--purple);">(${escapeHtml(parsed.source)})</span>` : ''}</div>
                 <div class="parse-grid">
                     <div class="parse-item">
                         <div class="parse-label">Amount</div>
@@ -3347,7 +3348,7 @@
                     </div>
                     <div class="parse-item">
                         <div class="parse-label">Bank</div>
-                        <div class="parse-value">${parsed.bank}</div>
+                        <div class="parse-value">${escapeHtml(parsed.bank)}</div>
                     </div>
                     <div class="parse-item">
                         <div class="parse-label">Date</div>
@@ -3355,19 +3356,19 @@
                     </div>
                     <div class="parse-item">
                         <div class="parse-label">Account</div>
-                        <div class="parse-value" style="font-size: 0.7rem; color: var(--accent);">${parsed.account || 'N/A'}</div>
+                        <div class="parse-value" style="font-size: 0.7rem; color: var(--accent);">${escapeHtml(parsed.account || 'N/A')}</div>
                     </div>
                     <div class="parse-item">
                         <div class="parse-label">Remarks</div>
-                        <div class="parse-value" style="font-size: 0.7rem;">${parsed.remarks || 'N/A'}</div>
+                        <div class="parse-value" style="font-size: 0.7rem;">${escapeHtml(parsed.remarks || 'N/A')}</div>
                     </div>
                     <div class="parse-item">
                         <div class="parse-label">Confidence</div>
-                        <div class="parse-value" style="color: ${parsed.confidence >= 70 ? 'var(--success)' : parsed.confidence >= 50 ? 'var(--warning)' : 'var(--danger)'}">${parsed.confidence}%</div>
+                        <div class="parse-value" style="color: ${parsed.confidence >= 70 ? 'var(--success)' : parsed.confidence >= 50 ? 'var(--warning)' : 'var(--danger)'}">${escapeHtml(parsed.confidence)}%</div>
                     </div>
                 </div>
                 <div style="margin-top: 0.5rem; padding: 0.4rem; background: rgba(6,182,212,0.1); border-radius: var(--radius-sm); font-size: 0.7rem;">
-                    <strong>Analysis:</strong> ${getAnalysisMessage(parsed)}
+                    <strong>Analysis:</strong> ${escapeHtml(getAnalysisMessage(parsed))}
                 </div>
             `;
         }
@@ -3478,8 +3479,8 @@
             tbody.innerHTML = filtered.map(t => `
                 <tr>
                     <td style="font-size: 0.7rem; color: var(--text-secondary);">${formatDate(new Date(t.date))}</td>
-                    <td style="font-weight: 500;">${t.bank}</td>
-                    <td style="font-family: monospace; font-size: 0.7rem; color: var(--accent);">${t.account || 'N/A'}</td>
+                    <td style="font-weight: 500;">${escapeHtml(t.bank)}</td>
+                    <td style="font-family: monospace; font-size: 0.7rem; color: var(--accent);">${escapeHtml(t.account || 'N/A')}</td>
                     <td>
                         <span style="padding: 0.2rem 0.4rem; border-radius: var(--radius-sm); font-size: 0.65rem; font-weight: 600; 
                                      ${t.type === 'credit' ? 'background: rgba(16, 185, 129, 0.1); color: var(--success);' : 'background: rgba(239, 68, 68, 0.1); color: var(--danger);'}">
@@ -3490,14 +3491,14 @@
                         ${t.type === 'credit' ? '+' : '-'}Rs.${t.amount.toLocaleString()}
                     </td>
                     <td style="font-size: 0.7rem; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                        ${t.remarks || 'N/A'}
+                        ${escapeHtml(t.remarks || 'N/A')}
                     </td>
                     <td>
                         <div class="table-actions">
-                            <button class="btn btn-sm btn-ghost btn-icon" onclick="editTransactionFromTable('${t.id}')" title="Edit">
+                            <button class="btn btn-sm btn-ghost btn-icon" onclick="editTransactionFromTable(${safeInlineValue(t.id)})" title="Edit">
                                 <i class="fas fa-edit"></i>
                             </button>
-                            <button class="btn btn-sm btn-ghost btn-icon" onclick="confirmDeleteFromTable('${t.id}')" title="Delete">
+                            <button class="btn btn-sm btn-ghost btn-icon" onclick="confirmDeleteFromTable(${safeInlineValue(t.id)})" title="Delete">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </div>

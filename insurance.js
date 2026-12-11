@@ -181,23 +181,23 @@ function showInsuranceForm(policy = null) {
             </div>
             <div class="form-group">
                 <label>Policy Name</label>
-                <input type="text" id="insuranceName" value="${policy ? policy.name : ''}" placeholder="e.g., Family Health Plus" required>
+                <input type="text" id="insuranceName" value="${escapeHtml(policy ? policy.name : '')}" placeholder="e.g., Family Health Plus" required>
             </div>
             <div class="form-group">
                 <label>Policy Number</label>
-                <input type="text" id="insurancePolicyNumber" value="${policy ? policy.policyNumber : ''}" placeholder="e.g., POL-2025-12345" required>
+                <input type="text" id="insurancePolicyNumber" value="${escapeHtml(policy ? policy.policyNumber : '')}" placeholder="e.g., POL-2025-12345" required>
             </div>
             <div class="form-group">
                 <label>Insurance Provider</label>
-                <input type="text" id="insuranceProvider" value="${policy ? policy.provider : ''}" placeholder="e.g., Nepal Life Insurance" required>
+                <input type="text" id="insuranceProvider" value="${escapeHtml(policy ? policy.provider : '')}" placeholder="e.g., Nepal Life Insurance" required>
             </div>
             <div class="form-group">
                 <label>Coverage Amount (NPR)</label>
-                <input type="number" id="insuranceCoverage" value="${policy ? policy.coverage : ''}" step="1000" required>
+                <input type="number" id="insuranceCoverage" value="${escapeHtml(policy ? policy.coverage : '')}" step="1000" required>
             </div>
             <div class="form-group">
                 <label>Premium Amount (NPR)</label>
-                <input type="number" id="insurancePremium" value="${policy ? policy.premium : ''}" step="0.01" required>
+                <input type="number" id="insurancePremium" value="${escapeHtml(policy ? policy.premium : '')}" step="0.01" required>
             </div>
             <div class="form-group">
                 <label>Premium Frequency</label>
@@ -210,15 +210,15 @@ function showInsuranceForm(policy = null) {
             </div>
             <div class="form-group">
                 <label>Start Date (BS)</label>
-                <input type="text" id="insuranceStartDate" value="${policy ? policy.startDate : formatBsDate(today.year, today.month, today.day)}" required>
+                <input type="text" id="insuranceStartDate" value="${escapeHtml(policy ? policy.startDate : formatBsDate(today.year, today.month, today.day))}" required>
             </div>
             <div class="form-group">
                 <label>Expiry Date (BS)</label>
-                <input type="text" id="insuranceExpiryDate" value="${policy ? policy.expiryDate : defaultExpiry}" required>
+                <input type="text" id="insuranceExpiryDate" value="${escapeHtml(policy ? policy.expiryDate : defaultExpiry)}" required>
             </div>
             <div class="form-group">
                 <label>Beneficiary</label>
-                <input type="text" id="insuranceBeneficiary" value="${policy ? policy.beneficiary : ''}" placeholder="e.g., Spouse, Parents">
+                <input type="text" id="insuranceBeneficiary" value="${escapeHtml(policy ? policy.beneficiary : '')}" placeholder="e.g., Spouse, Parents">
             </div>
             <div class="form-group">
                 <label>Status</label>
@@ -230,7 +230,7 @@ function showInsuranceForm(policy = null) {
             </div>
             <div class="form-group">
                 <label>Notes</label>
-                <textarea id="insuranceNotes">${policy ? policy.notes || '' : ''}</textarea>
+                <textarea id="insuranceNotes">${escapeHtml(policy ? policy.notes || '' : '')}</textarea>
             </div>
             <div class="form-actions">
                 <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
@@ -396,10 +396,10 @@ async function renderInsuranceList() {
             return `
                 <div class="insurance-card ${statusClass}">
                     <div class="insurance-header">
-                        <div class="insurance-icon">${typeIcons[policy.type]}</div>
+                        <div class="insurance-icon">${escapeHtml(typeIcons[policy.type])}</div>
                         <div class="insurance-title-section">
-                            <h3 class="insurance-title">${policy.name}</h3>
-                            <p class="insurance-provider">${policy.provider}</p>
+                            <h3 class="insurance-title">${escapeHtml(policy.name)}</h3>
+                            <p class="insurance-provider">${escapeHtml(policy.provider)}</p>
                         </div>
                         <span class="insurance-status-badge ${statusClass}">${statusBadge}</span>
                     </div>
@@ -407,7 +407,7 @@ async function renderInsuranceList() {
                     <div class="insurance-details">
                         <div class="detail-row">
                             <span class="detail-label">Policy Number:</span>
-                            <span class="detail-value">${policy.policyNumber}</span>
+                            <span class="detail-value">${escapeHtml(policy.policyNumber)}</span>
                         </div>
                         <div class="detail-row">
                             <span class="detail-label">Coverage:</span>
@@ -415,11 +415,11 @@ async function renderInsuranceList() {
                         </div>
                         <div class="detail-row">
                             <span class="detail-label">Premium:</span>
-                            <span class="detail-value">Rs. ${parseFloat(policy.premium).toLocaleString()} / ${policy.frequency}</span>
+                            <span class="detail-value">Rs. ${parseFloat(policy.premium).toLocaleString()} / ${escapeHtml(policy.frequency)}</span>
                         </div>
                         <div class="detail-row">
                             <span class="detail-label">Valid Period:</span>
-                            <span class="detail-value">${policy.startDate} to ${policy.expiryDate}</span>
+                            <span class="detail-value">${escapeHtml(policy.startDate)} to ${escapeHtml(policy.expiryDate)}</span>
                         </div>
                         <div class="detail-row">
                             <span class="detail-label">Time Remaining:</span>
@@ -428,19 +428,19 @@ async function renderInsuranceList() {
                         ${policy.beneficiary ? `
                         <div class="detail-row">
                             <span class="detail-label">Beneficiary:</span>
-                            <span class="detail-value">${policy.beneficiary}</span>
+                            <span class="detail-value">${escapeHtml(policy.beneficiary)}</span>
                         </div>
                         ` : ''}
                     </div>
                     
                     <div class="insurance-actions">
-                        <button class="btn-info" onclick='viewInsuranceDetails(${JSON.stringify(policy).replace(/'/g, "&apos;")})'>
+                        <button class="btn-info" onclick='viewInsuranceDetails(${safeJsonStringify(policy)})'>
                             ℹ️ View Details
                         </button>
-                        <button class="btn-primary" onclick='closeModal(); showInsuranceForm(${JSON.stringify(policy).replace(/'/g, "&apos;")})'>
+                        <button class="btn-primary" onclick='closeModal(); showInsuranceForm(${safeJsonStringify(policy)})'>
                             ✏️ Edit
                         </button>
-                        <button class="btn-danger" onclick="deleteInsurance(${policy.id})">
+                        <button class="btn-danger" onclick="deleteInsurance(${Number(policy.id)})">
                             🗑️ Delete
                         </button>
                     </div>
@@ -483,17 +483,17 @@ async function viewInsuranceDetails(id) {
     const html = `
         <div class="insurance-detail-view">
             <div class="detail-header">
-                <span class="detail-icon">${typeIcons[policy.type]}</span>
-                <h2>${policy.name}</h2>
+                <span class="detail-icon">${escapeHtml(typeIcons[policy.type])}</span>
+                <h2>${escapeHtml(policy.name)}</h2>
             </div>
             
             <div class="detail-section">
                 <h3>Policy Information</h3>
                 <table class="detail-table">
-                    <tr><td>Policy Number:</td><td><strong>${policy.policyNumber}</strong></td></tr>
-                    <tr><td>Provider:</td><td>${policy.provider}</td></tr>
-                    <tr><td>Type:</td><td>${policy.type.charAt(0).toUpperCase() + policy.type.slice(1)}</td></tr>
-                    <tr><td>Status:</td><td>${policy.status}</td></tr>
+                    <tr><td>Policy Number:</td><td><strong>${escapeHtml(policy.policyNumber)}</strong></td></tr>
+                    <tr><td>Provider:</td><td>${escapeHtml(policy.provider)}</td></tr>
+                    <tr><td>Type:</td><td>${escapeHtml(policy.type.charAt(0).toUpperCase() + policy.type.slice(1))}</td></tr>
+                    <tr><td>Status:</td><td>${escapeHtml(policy.status)}</td></tr>
                 </table>
             </div>
 
@@ -502,29 +502,29 @@ async function viewInsuranceDetails(id) {
                 <table class="detail-table">
                     <tr><td>Coverage Amount:</td><td><strong>Rs. ${parseFloat(policy.coverage).toLocaleString()}</strong></td></tr>
                     <tr><td>Premium:</td><td>Rs. ${parseFloat(policy.premium).toLocaleString()}</td></tr>
-                    <tr><td>Frequency:</td><td>${policy.frequency}</td></tr>
+                    <tr><td>Frequency:</td><td>${escapeHtml(policy.frequency)}</td></tr>
                 </table>
             </div>
 
             <div class="detail-section">
                 <h3>Validity</h3>
                 <table class="detail-table">
-                    <tr><td>Start Date:</td><td>${policy.startDate}</td></tr>
-                    <tr><td>Expiry Date:</td><td>${policy.expiryDate}</td></tr>
-                    <tr><td>Beneficiary:</td><td>${policy.beneficiary || 'Not specified'}</td></tr>
+                    <tr><td>Start Date:</td><td>${escapeHtml(policy.startDate)}</td></tr>
+                    <tr><td>Expiry Date:</td><td>${escapeHtml(policy.expiryDate)}</td></tr>
+                    <tr><td>Beneficiary:</td><td>${escapeHtml(policy.beneficiary || 'Not specified')}</td></tr>
                 </table>
             </div>
 
             ${policy.notes ? `
             <div class="detail-section">
                 <h3>Notes</h3>
-                <p>${policy.notes}</p>
+                <p>${escapeHtml(policy.notes)}</p>
             </div>
             ` : ''}
 
             <div class="form-actions">
                 <button class="btn-secondary" onclick="closeModal()">Close</button>
-                <button class="btn-primary" onclick='closeModal(); showInsuranceForm(${JSON.stringify(policy).replace(/'/g, "&apos;")})'>Edit Policy</button>
+                <button class="btn-primary" onclick='closeModal(); showInsuranceForm(${safeJsonStringify(policy)})'>Edit Policy</button>
             </div>
         </div>
     `;

@@ -104,12 +104,7 @@ function safeShowNotification(message, type = 'info') {
  * @returns {boolean} True if valid
  */
 function validateBsDate(year, month, day) {
-    return typeof year === 'number' && 
-           typeof month === 'number' && 
-           typeof day === 'number' &&
-           year >= 2082 && year <= 2092 &&
-           month >= 1 && month <= 12 &&
-           day >= 1 && day <= 32;
+    return isValidBsDate(year, month, day);
 }
 
 /**
@@ -120,12 +115,7 @@ function validateBsDate(year, month, day) {
  * @returns {boolean} True if valid
  */
 function validateAdDate(year, month, day) {
-    return typeof year === 'number' && 
-           typeof month === 'number' && 
-           typeof day === 'number' &&
-           year >= 2020 && year <= 2100 &&
-           month >= 1 && month <= 12 &&
-           day >= 1 && day <= 31;
+    try { adToBs(year, month, day); return true; } catch (_) { return false; }
 }
 
 /**
@@ -160,4 +150,12 @@ if (typeof module !== 'undefined' && module.exports) {
         validateAdDate,
         safeJsonStringify
     };
+}
+
+// Escape untrusted text for HTML text and quoted attribute contexts.
+function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
+}
+function localISODate(date = new Date()) {
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 }

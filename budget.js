@@ -76,7 +76,7 @@ async function renderBudgetCategories(bsYear, bsMonth) {
         return `
             <div class="budget-category-item">
                 <div class="budget-category-header">
-                    <span class="budget-category-name">${budget.category}</span>
+                    <span class="budget-category-name">${escapeHtml(budget.category)}</span>
                     <div class="budget-category-actions">
                         <span class="budget-category-amount ${remaining < 0 ? 'over' : ''}">
                             Rs. ${remaining.toLocaleString()}
@@ -84,7 +84,7 @@ async function renderBudgetCategories(bsYear, bsMonth) {
                         <button class="icon-btn" onclick='showBudgetForm(${safeJsonStringify(budget)})' title="Edit Budget">
                             ✏️
                         </button>
-                        <button class="icon-btn" onclick="deleteBudget(${budget.id})" title="Delete Budget">
+                        <button class="icon-btn" onclick="deleteBudget(${Number(budget.id)})" title="Delete Budget">
                             🗑️
                         </button>
                     </div>
@@ -94,7 +94,7 @@ async function renderBudgetCategories(bsYear, bsMonth) {
                 </div>
                 <div class="budget-category-stats">
                     <span>Spent: Rs. ${spent.toLocaleString()}</span>
-                    <span>Budget: Rs. ${budget.amount.toLocaleString()}</span>
+                    <span>Budget: Rs. ${escapeHtml(budget.amount.toLocaleString())}</span>
                 </div>
             </div>
         `;
@@ -113,7 +113,7 @@ function showBudgetForm(budget = null) {
         <form id="budgetForm">
             <div class="form-group">
                 <label>Month (YYYY/MM)</label>
-                <input type="text" id="budgetMonth" value="${budget ? budget.month : defaultMonth}" placeholder="2082/01" required>
+                <input type="text" id="budgetMonth" value="${escapeHtml(budget ? budget.month : defaultMonth)}" placeholder="2082/01" required>
             </div>
             <div class="form-group">
                 <label>Category</label>
@@ -129,7 +129,7 @@ function showBudgetForm(budget = null) {
             </div>
             <div class="form-group">
                 <label>Budget Amount (NPR)</label>
-                <input type="number" id="budgetAmount" value="${budget ? budget.amount : ''}" step="0.01" required>
+                <input type="number" id="budgetAmount" value="${escapeHtml(budget ? budget.amount : '')}" step="0.01" required>
             </div>
             <div class="form-actions">
                 <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
@@ -197,15 +197,15 @@ function showBillForm(bill = null) {
         <form id="billForm">
             <div class="form-group">
                 <label>Bill Name</label>
-                <input type="text" id="billName" value="${bill ? bill.name : ''}" placeholder="e.g., Electricity Bill" required>
+                <input type="text" id="billName" value="${escapeHtml(bill ? bill.name : '')}" placeholder="e.g., Electricity Bill" required>
             </div>
             <div class="form-group">
                 <label>Amount (NPR)</label>
-                <input type="number" id="billAmount" value="${bill ? bill.amount : ''}" step="0.01" required>
+                <input type="number" id="billAmount" value="${escapeHtml(bill ? bill.amount : '')}" step="0.01" required>
             </div>
             <div class="form-group">
                 <label>Due Date (BS)</label>
-                <input type="text" id="billDueDate" value="${bill ? bill.dueDate : defaultDate}" required>
+                <input type="text" id="billDueDate" value="${escapeHtml(bill ? bill.dueDate : defaultDate)}" required>
             </div>
             <div class="form-group">
                 <label>
@@ -213,7 +213,7 @@ function showBillForm(bill = null) {
                     <span>Recurring Bill</span>
                 </label>
             </div>
-            <div class="form-group" id="frequencyGroup" style="${bill && bill.isRecurring ? '' : 'display:none;'}">
+            <div class="form-group" id="frequencyGroup" style="${escapeHtml(bill && bill.isRecurring ? '' : 'display:none;')}">
                 <label>Frequency</label>
                 <select id="billFrequency">
                     <option value="monthly" ${bill && bill.frequency === 'monthly' ? 'selected' : ''}>Monthly</option>
@@ -339,20 +339,20 @@ async function renderBillsList() {
             <div class="${itemClass}">
                 <div class="bill-info">
                     <div class="bill-name">
-                        ${bill.name}
-                        ${bill.isRecurring ? '<span class="recurring-badge">🔄 ' + bill.frequency + '</span>' : ''}
+                        ${escapeHtml(bill.name)}
+                        ${bill.isRecurring ? '<span class="recurring-badge">🔄 ' + escapeHtml(bill.frequency) + '</span>' : ''}
                     </div>
                     <div class="${dueDateClass}">
-                        Due: ${bill.dueDate}
+                        Due: ${escapeHtml(bill.dueDate)}
                         ${isOverdue ? ' (Overdue!)' : ''}
                         ${isDueSoon ? ' (Due Soon)' : ''}
                     </div>
                 </div>
                 <div class="bill-amount">Rs. ${parseFloat(bill.amount).toLocaleString()}</div>
                 <div class="bill-actions">
-                    ${bill.status !== 'paid' ? `<button class="icon-btn" onclick="markBillPaid(${bill.id})">✓</button>` : ''}
-                    <button class="icon-btn" onclick='showBillForm(${JSON.stringify(bill).replace(/'/g, "&apos;")})'>✏️</button>
-                    <button class="icon-btn" onclick="deleteBill(${bill.id})">🗑️</button>
+                    ${bill.status !== 'paid' ? `<button class="icon-btn" onclick="markBillPaid(${Number(bill.id)})">✓</button>` : ''}
+                    <button class="icon-btn" onclick='showBillForm(${safeJsonStringify(bill)})'>✏️</button>
+                    <button class="icon-btn" onclick="deleteBill(${Number(bill.id)})">🗑️</button>
                 </div>
             </div>
         `;
@@ -390,8 +390,8 @@ async function renderUpcomingBillsList() {
         return `
             <div class="bill-item ${isDueSoon ? 'due-soon' : ''}" style="margin-bottom: 0.75rem;">
                 <div class="bill-info">
-                    <div class="bill-name">${bill.name}</div>
-                    <div class="bill-due-date ${isDueSoon ? 'due-soon' : ''}">Due: ${bill.dueDate}</div>
+                    <div class="bill-name">${escapeHtml(bill.name)}</div>
+                    <div class="bill-due-date ${isDueSoon ? 'due-soon' : ''}">Due: ${escapeHtml(bill.dueDate)}</div>
                 </div>
                 <div class="bill-amount">Rs. ${parseFloat(bill.amount).toLocaleString()}</div>
             </div>
@@ -501,23 +501,23 @@ function showGoalForm(goal = null) {
         <form id="goalForm">
             <div class="form-group">
                 <label>Goal Name</label>
-                <input type="text" id="goalName" value="${goal ? goal.name : ''}" placeholder="e.g., Dashain Shopping" required>
+                <input type="text" id="goalName" value="${escapeHtml(goal ? goal.name : '')}" placeholder="e.g., Dashain Shopping" required>
             </div>
             <div class="form-group">
                 <label>Target Amount (NPR)</label>
-                <input type="number" id="goalTarget" value="${goal ? goal.target : ''}" step="0.01" required>
+                <input type="number" id="goalTarget" value="${escapeHtml(goal ? goal.target : '')}" step="0.01" required>
             </div>
             <div class="form-group">
                 <label>Current Savings (NPR)</label>
-                <input type="number" id="goalCurrent" value="${goal ? goal.current : 0}" step="0.01">
+                <input type="number" id="goalCurrent" value="${escapeHtml(goal ? goal.current : 0)}" step="0.01">
             </div>
             <div class="form-group">
                 <label>Target Date (BS)</label>
-                <input type="text" id="goalDate" value="${goal ? goal.targetDate : defaultDate}" required>
+                <input type="text" id="goalDate" value="${escapeHtml(goal ? goal.targetDate : defaultDate)}" required>
             </div>
             <div class="form-group">
                 <label>Icon (Emoji)</label>
-                <input type="text" id="goalIcon" value="${goal ? goal.icon : '🎯'}" maxlength="2">
+                <input type="text" id="goalIcon" value="${escapeHtml(goal ? goal.icon : '🎯')}" maxlength="2">
             </div>
             <div class="form-actions">
                 <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
@@ -590,14 +590,14 @@ async function renderGoalsGrid() {
         return `
             <div class="goal-card">
                 <div class="goal-header">
-                    <div class="goal-icon">${goal.icon}</div>
+                    <div class="goal-icon">${escapeHtml(goal.icon)}</div>
                     <div class="goal-menu">
-                        <button class="icon-btn" onclick='showGoalForm(${JSON.stringify(goal).replace(/'/g, "&apos;")})'>✏️</button>
-                        <button class="icon-btn" onclick="deleteGoal(${goal.id})">🗑️</button>
+                        <button class="icon-btn" onclick='showGoalForm(${safeJsonStringify(goal)})'>✏️</button>
+                        <button class="icon-btn" onclick="deleteGoal(${Number(goal.id)})">🗑️</button>
                     </div>
                 </div>
-                <div class="goal-title">${goal.name}</div>
-                <div class="goal-target">Target: Rs. ${goal.target.toLocaleString()} by ${goal.targetDate}</div>
+                <div class="goal-title">${escapeHtml(goal.name)}</div>
+                <div class="goal-target">Target: Rs. ${escapeHtml(goal.target.toLocaleString())} by ${escapeHtml(goal.targetDate)}</div>
                 
                 ${isCompleted ? `
                     <div class="goal-completed">🎉 Goal Achieved!</div>
@@ -612,7 +612,7 @@ async function renderGoalsGrid() {
                     <div class="goal-stats">
                         <div class="goal-stat">
                             <div class="goal-stat-label">Saved</div>
-                            <div class="goal-stat-value">Rs. ${goal.current.toLocaleString()}</div>
+                            <div class="goal-stat-value">Rs. ${escapeHtml(goal.current.toLocaleString())}</div>
                         </div>
                         <div class="goal-stat">
                             <div class="goal-stat-label">Remaining</div>
@@ -620,7 +620,7 @@ async function renderGoalsGrid() {
                         </div>
                     </div>
                     <div class="goal-actions">
-                        <button class="goal-btn primary" onclick="addToGoal(${goal.id})">💰 Add Money</button>
+                        <button class="goal-btn primary" onclick="addToGoal(${Number(goal.id)})">💰 Add Money</button>
                     </div>
                 `}
             </div>

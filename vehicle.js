@@ -27,31 +27,31 @@ function showVehicleForm(vehicle = null) {
             </div>
             <div class="form-group">
                 <label>Vehicle Name/Model</label>
-                <input type="text" id="vehicleName" value="${vehicle ? vehicle.name : ''}" placeholder="e.g., Honda City 2020" required>
+                <input type="text" id="vehicleName" value="${escapeHtml(vehicle ? vehicle.name : '')}" placeholder="e.g., Honda City 2020" required>
             </div>
             <div class="form-group">
                 <label>Registration Number</label>
-                <input type="text" id="vehicleRegNumber" value="${vehicle ? vehicle.registrationNumber : ''}" placeholder="e.g., BA 1 PA 1234" required>
+                <input type="text" id="vehicleRegNumber" value="${escapeHtml(vehicle ? vehicle.registrationNumber : '')}" placeholder="e.g., BA 1 PA 1234" required>
             </div>
             <div class="form-group">
                 <label>Manufacturer</label>
-                <input type="text" id="vehicleManufacturer" value="${vehicle ? vehicle.manufacturer : ''}" placeholder="e.g., Honda, Yamaha">
+                <input type="text" id="vehicleManufacturer" value="${escapeHtml(vehicle ? vehicle.manufacturer : '')}" placeholder="e.g., Honda, Yamaha">
             </div>
             <div class="form-group">
                 <label>Year of Manufacture</label>
-                <input type="number" id="vehicleYear" value="${vehicle ? vehicle.year : ''}" placeholder="2020" min="1980" max="2092">
+                <input type="number" id="vehicleYear" value="${escapeHtml(vehicle ? vehicle.year : '')}" placeholder="2020" min="1980" max="2092">
             </div>
             <div class="form-group">
                 <label>Purchase Date (BS)</label>
-                <input type="text" id="vehiclePurchaseDate" value="${vehicle ? vehicle.purchaseDate : formatBsDate(today.year, today.month, today.day)}">
+                <input type="text" id="vehiclePurchaseDate" value="${escapeHtml(vehicle ? vehicle.purchaseDate : formatBsDate(today.year, today.month, today.day))}">
             </div>
             <div class="form-group">
                 <label>Purchase Price (NPR)</label>
-                <input type="number" id="vehiclePrice" value="${vehicle ? vehicle.price : ''}" step="1000">
+                <input type="number" id="vehiclePrice" value="${escapeHtml(vehicle ? vehicle.price : '')}" step="1000">
             </div>
             <div class="form-group">
                 <label>Current Mileage (KM)</label>
-                <input type="number" id="vehicleMileage" value="${vehicle ? vehicle.mileage : ''}" step="1">
+                <input type="number" id="vehicleMileage" value="${escapeHtml(vehicle ? vehicle.mileage : '')}" step="1">
             </div>
             <div class="form-group">
                 <label>Fuel Type</label>
@@ -65,11 +65,11 @@ function showVehicleForm(vehicle = null) {
             </div>
             <div class="form-group">
                 <label>Color</label>
-                <input type="text" id="vehicleColor" value="${vehicle ? vehicle.color : ''}" placeholder="e.g., Black, White">
+                <input type="text" id="vehicleColor" value="${escapeHtml(vehicle ? vehicle.color : '')}" placeholder="e.g., Black, White">
             </div>
             <div class="form-group">
                 <label>Notes</label>
-                <textarea id="vehicleNotes">${vehicle ? vehicle.notes || '' : ''}</textarea>
+                <textarea id="vehicleNotes">${escapeHtml(vehicle ? vehicle.notes || '' : '')}</textarea>
             </div>
             <div class="form-actions">
                 <button type="button" class="btn-secondary" onclick="closeModal()">Cancel</button>
@@ -154,45 +154,45 @@ async function renderVehicleGrid() {
         return `
             <div class="vehicle-card">
                 <div class="vehicle-header">
-                    <div class="vehicle-icon-large">${typeIcons[vehicle.type]}</div>
+                    <div class="vehicle-icon-large">${escapeHtml(typeIcons[vehicle.type])}</div>
                     <div class="vehicle-info">
-                        <h3 class="vehicle-name">${vehicle.name}</h3>
-                        <p class="vehicle-reg">${vehicle.registrationNumber}</p>
+                        <h3 class="vehicle-name">${escapeHtml(vehicle.name)}</h3>
+                        <p class="vehicle-reg">${escapeHtml(vehicle.registrationNumber)}</p>
                     </div>
                 </div>
 
                 <div class="vehicle-details">
                     <div class="vehicle-detail-item">
                         <span class="label">Manufacturer:</span>
-                        <span class="value">${vehicle.manufacturer || 'N/A'}</span>
+                        <span class="value">${escapeHtml(vehicle.manufacturer || 'N/A')}</span>
                     </div>
                     <div class="vehicle-detail-item">
                         <span class="label">Year:</span>
-                        <span class="value">${vehicle.year || 'N/A'}</span>
+                        <span class="value">${escapeHtml(vehicle.year || 'N/A')}</span>
                     </div>
                     <div class="vehicle-detail-item">
                         <span class="label">Fuel Type:</span>
-                        <span class="value">${vehicle.fuelType}</span>
+                        <span class="value">${escapeHtml(vehicle.fuelType)}</span>
                     </div>
                     <div class="vehicle-detail-item">
                         <span class="label">Mileage:</span>
-                        <span class="value">${vehicle.mileage.toLocaleString()} KM</span>
+                        <span class="value">${escapeHtml(vehicle.mileage.toLocaleString())} KM</span>
                     </div>
                     <div class="vehicle-detail-item">
                         <span class="label">Purchase Date:</span>
-                        <span class="value">${vehicle.purchaseDate}</span>
+                        <span class="value">${escapeHtml(vehicle.purchaseDate)}</span>
                     </div>
                 </div>
 
                 <div class="vehicle-services">
-                    <button class="btn-secondary btn-sm" onclick="showServiceHistory(${vehicle.id})">🔧 Services</button>
-                    <button class="btn-secondary btn-sm" onclick="addFuelExpense(${vehicle.id})">⛽ Add Fuel</button>
-                    <button class="btn-secondary btn-sm" onclick="updateMileage(${vehicle.id})">📊 Update KM</button>
+                    <button class="btn-secondary btn-sm" onclick="showServiceHistory(${Number(vehicle.id)})">🔧 Services</button>
+                    <button class="btn-secondary btn-sm" onclick="addFuelExpense(${Number(vehicle.id)})">⛽ Add Fuel</button>
+                    <button class="btn-secondary btn-sm" onclick="updateMileage(${Number(vehicle.id)})">📊 Update KM</button>
                 </div>
 
                 <div class="vehicle-actions">
                     <button class="btn-primary btn-sm" onclick='showVehicleForm(${safeJsonStringify(vehicle)})'>✏️ Edit</button>
-                    <button class="btn-danger btn-sm" onclick="deleteVehicle(${vehicle.id})">🗑️ Delete</button>
+                    <button class="btn-danger btn-sm" onclick="deleteVehicle(${Number(vehicle.id)})">🗑️ Delete</button>
                 </div>
             </div>
         `;
@@ -207,8 +207,8 @@ async function showServiceHistory(vehicleId) {
     const services = await enhancedVehicleServiceDB.getByIndex('vehicleId', vehicleId);
 
     const html = `
-        <h2>🔧 Service History - ${vehicle.name}</h2>
-        <button class="btn-primary" onclick="addServiceRecord(${vehicleId})">+ Add Service</button>
+        <h2>🔧 Service History - ${escapeHtml(vehicle.name)}</h2>
+        <button class="btn-primary" onclick="addServiceRecord(${Number(vehicleId)})">+ Add Service</button>
         
         <div class="service-list" style="margin-top: 1rem; max-height: 400px; overflow-y: auto;">
             ${services.length === 0 ? '<p style="color: var(--text-secondary);">No service records</p>' : 
@@ -216,13 +216,13 @@ async function showServiceHistory(vehicleId) {
                     <div class="service-item" style="background: var(--bg-color); padding: 1rem; margin-bottom: 0.5rem; border-radius: 5px;">
                         <div style="display: flex; justify-content: space-between; align-items: start;">
                             <div>
-                                <strong>${service.type}</strong><br>
-                                <small>${service.date} | ${service.mileage} KM</small><br>
-                                <small>${service.description || ''}</small>
+                                <strong>${escapeHtml(service.type)}</strong><br>
+                                <small>${escapeHtml(service.date)} | ${escapeHtml(service.mileage)} KM</small><br>
+                                <small>${escapeHtml(service.description || '')}</small>
                             </div>
                             <div style="text-align: right;">
                                 <strong style="color: var(--danger-color);">Rs. ${parseFloat(service.cost).toLocaleString()}</strong><br>
-                                <button class="icon-btn" onclick="deleteService(${service.id})">🗑️</button>
+                                <button class="icon-btn" onclick="deleteService(${Number(service.id)})">🗑️</button>
                             </div>
                         </div>
                     </div>
@@ -387,7 +387,7 @@ async function addFuelExpense(vehicleId) {
     const today = getCurrentNepaliDate();
 
     const html = `
-        <h2>⛽ Add Fuel Expense - ${vehicle.name}</h2>
+        <h2>⛽ Add Fuel Expense - ${escapeHtml(vehicle.name)}</h2>
         <form id="fuelForm">
             <div class="form-group">
                 <label>Date (BS)</label>

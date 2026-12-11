@@ -346,7 +346,7 @@ class ImportExportManager {
                 const title = String(item.title || item.name || item.description || item.category || 'N/A').substring(0, 40);
                 const date  = item.date_bs || item.date || item.dueDate || 'N/A';
                 return `<tr style="border-bottom: 1px solid var(--border-color);">
-                    <td style="padding: 8px 4px;">${type}</td>
+                    <td style="padding: 8px 4px;">${this._escapeHTML(type)}</td>
                     <td style="padding: 8px 4px;">${this._escapeHTML(title)}</td>
                     <td style="padding: 8px 4px;">${this._escapeHTML(date)}</td>
                 </tr>`;

@@ -1,226 +1,44 @@
-/**
- * ========================================
- * NEPALI CALENDAR BS ↔ AD CONVERSION
- * Developer: Santosh Phuyal
- * ========================================
- */
-
-
-// Days in each Nepali month for years 2082-2092
-const BS_CALENDAR_DATA = {
-    2082: [31, 31, 32, 32, 31, 30, 30, 29, 30, 29, 30, 30], // 365 days
-    2083: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 366 days
-    2084: [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30], // 365 days
-    2085: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 365 days
-    2086: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 30], // 365 days
-    2087: [31, 32, 31, 32, 31, 30, 30, 30, 29, 30, 29, 31], // 366 days
-    2088: [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30], // 365 days
-    2089: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30], // 365 days
-    2090: [31, 32, 31, 32, 31, 30, 30, 30, 29, 29, 30, 31], // 366 days
-    2091: [31, 31, 31, 32, 31, 31, 30, 29, 30, 29, 30, 30], // 365 days
-    2092: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30]  // 365 days
-};
-
-// Reference date: 2082/01/01 BS = 2025/04/14 AD
-const BS_AD_REFERENCE = {
-    bsYear: 2082,
-    bsMonth: 1,
-    bsDay: 1,
-    adDate: new Date(2025, 3, 14) // April 14, 2025
-};
-
-// Nepali month names
-const NEPALI_MONTHS = [
-    'Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin',
-    'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'
-];
-
-/**
- * Get total days in a BS year
- */
+/** BS calendar sourced from bs_calendar_2000_2199.csv. Later years include projections. */
+const BS_CALENDAR_DATA = {"2000":[30,32,31,32,31,30,30,30,29,30,29,31],"2001":[31,31,32,31,31,31,30,29,30,29,30,30],"2002":[31,31,32,32,31,30,30,29,30,29,30,30],"2003":[31,32,31,32,31,30,30,30,29,29,30,31],"2004":[30,32,31,32,31,30,30,30,29,30,29,31],"2005":[31,31,32,31,31,31,30,29,30,29,30,30],"2006":[31,31,32,32,31,30,30,29,30,29,30,30],"2007":[31,32,31,32,31,30,30,30,29,29,30,31],"2008":[31,31,31,32,31,31,29,30,30,29,29,31],"2009":[31,31,32,31,31,31,30,29,30,29,30,30],"2010":[31,31,32,32,31,30,30,29,30,29,30,30],"2011":[31,32,31,32,31,30,30,30,29,29,30,31],"2012":[31,31,31,32,31,31,29,30,30,29,30,30],"2013":[31,31,32,31,31,31,30,29,30,29,30,30],"2014":[31,31,32,32,31,30,30,29,30,29,30,30],"2015":[31,32,31,32,31,30,30,30,29,29,30,31],"2016":[31,31,31,32,31,31,29,30,30,29,30,30],"2017":[31,31,32,31,31,31,30,29,30,29,30,30],"2018":[31,32,31,32,31,30,30,29,30,29,30,30],"2019":[31,32,31,32,31,30,30,30,29,30,29,31],"2020":[31,31,31,32,31,31,30,29,30,29,30,30],"2021":[31,31,32,31,31,31,30,29,30,29,30,30],"2022":[31,32,31,32,31,30,30,30,29,29,30,30],"2023":[31,32,31,32,31,30,30,30,29,30,29,31],"2024":[31,31,31,32,31,31,30,29,30,29,30,30],"2025":[31,31,32,31,31,31,30,29,30,29,30,30],"2026":[31,32,31,32,31,30,30,30,29,29,30,31],"2027":[30,32,31,32,31,30,30,30,29,30,29,31],"2028":[31,31,32,31,31,31,30,29,30,29,30,30],"2029":[31,31,32,31,32,30,30,29,30,29,30,30],"2030":[31,32,31,32,31,30,30,30,29,29,30,31],"2031":[30,32,31,32,31,30,30,30,29,30,29,31],"2032":[31,31,32,31,31,31,30,29,30,29,30,30],"2033":[31,31,32,32,31,30,30,29,30,29,30,30],"2034":[31,32,31,32,31,30,30,30,29,29,30,31],"2035":[30,32,31,32,31,31,29,30,30,29,29,31],"2036":[31,31,32,31,31,31,30,29,30,29,30,30],"2037":[31,31,32,32,31,30,30,29,30,29,30,30],"2038":[31,32,31,32,31,30,30,30,29,29,30,31],"2039":[31,31,31,32,31,31,29,30,30,29,30,30],"2040":[31,31,32,31,31,31,30,29,30,29,30,30],"2041":[31,31,32,32,31,30,30,29,30,29,30,30],"2042":[31,32,31,32,31,30,30,30,29,29,30,31],"2043":[31,31,31,32,31,31,29,30,30,29,30,30],"2044":[31,31,32,31,31,31,30,29,30,29,30,30],"2045":[31,32,31,32,31,30,30,29,30,29,30,30],"2046":[31,32,31,32,31,30,30,30,29,29,30,31],"2047":[31,31,31,32,31,31,30,29,30,29,30,30],"2048":[31,31,32,31,31,31,30,29,30,29,30,30],"2049":[31,32,31,32,31,30,30,30,29,29,30,30],"2050":[31,32,31,32,31,30,30,30,29,30,29,31],"2051":[31,31,31,32,31,31,30,29,30,29,30,30],"2052":[31,31,32,31,31,31,30,29,30,29,30,30],"2053":[31,32,31,32,31,30,30,30,29,29,30,30],"2054":[31,32,31,32,31,30,30,30,29,30,29,31],"2055":[31,31,32,31,31,31,30,29,30,29,30,30],"2056":[31,31,32,31,32,30,30,29,30,29,30,30],"2057":[31,32,31,32,31,30,30,30,29,29,30,31],"2058":[30,32,31,32,31,30,30,30,29,30,29,31],"2059":[31,31,32,31,31,31,30,29,30,29,30,30],"2060":[31,31,32,32,31,30,30,29,30,29,30,30],"2061":[31,32,31,32,31,30,30,30,29,29,30,31],"2062":[31,31,31,32,31,31,29,30,29,30,29,31],"2063":[31,31,32,31,31,31,30,29,30,29,30,30],"2064":[31,31,32,32,31,30,30,29,30,29,30,30],"2065":[31,32,31,32,31,30,30,30,29,29,30,31],"2066":[31,31,31,32,31,31,29,30,30,29,29,31],"2067":[31,31,32,31,31,31,30,29,30,29,30,30],"2068":[31,31,32,32,31,30,30,29,30,29,30,30],"2069":[31,32,31,32,31,30,30,30,29,29,30,31],"2070":[31,31,31,32,31,31,29,30,30,29,30,30],"2071":[31,31,32,31,31,31,30,29,30,29,30,30],"2072":[31,32,31,32,31,30,30,29,30,29,30,30],"2073":[31,32,31,32,31,30,30,30,29,29,30,31],"2074":[31,31,31,32,31,31,30,29,30,29,30,30],"2075":[31,31,32,31,31,31,30,29,30,29,30,30],"2076":[31,32,31,32,31,30,30,30,29,29,30,30],"2077":[31,32,31,32,31,30,30,30,29,30,29,31],"2078":[31,31,31,32,31,31,30,29,30,29,30,30],"2079":[31,31,32,31,31,31,30,29,30,29,30,30],"2080":[31,32,31,32,31,30,30,30,29,29,30,30],"2081":[31,32,31,32,31,30,30,30,29,30,29,31],"2082":[31,31,32,31,31,31,30,29,30,29,30,30],"2083":[31,31,32,31,31,31,30,29,30,29,30,30],"2084":[31,31,32,31,31,30,30,30,29,30,30,30],"2085":[31,32,31,32,30,31,30,30,29,30,30,30],"2086":[30,32,31,32,31,30,30,30,29,30,30,30],"2087":[31,31,32,31,31,31,30,30,29,30,30,30],"2088":[30,31,32,32,30,31,30,30,29,30,30,30],"2089":[30,32,31,32,31,30,30,30,29,30,30,30],"2090":[30,32,31,32,31,30,30,30,29,30,30,30],"2091":[31,31,32,32,31,30,30,29,30,29,30,30],"2092":[31,32,31,32,31,30,30,30,29,29,30,31],"2093":[31,31,31,32,31,31,29,30,30,29,29,31],"2094":[31,31,32,31,31,31,30,29,30,29,30,30],"2095":[31,31,32,32,31,30,30,29,30,29,30,30],"2096":[31,32,31,32,31,30,30,30,29,29,30,31],"2097":[31,31,31,32,31,31,29,30,30,29,30,30],"2098":[31,31,32,31,31,31,30,29,30,29,30,30],"2099":[31,31,32,32,31,30,30,29,30,29,30,30],"2100":[31,32,31,32,31,30,30,30,29,29,30,31],"2101":[31,31,31,32,31,31,29,30,30,29,30,30],"2102":[31,31,32,31,31,31,30,29,30,29,30,30],"2103":[31,32,31,32,31,30,30,29,30,29,30,30],"2104":[31,32,31,32,31,30,30,30,29,30,29,31],"2105":[31,31,31,32,31,31,30,29,30,29,30,30],"2106":[31,31,32,31,31,31,30,29,30,29,30,30],"2107":[31,32,31,32,31,30,30,30,29,29,30,30],"2108":[31,32,31,32,31,30,30,30,29,30,29,31],"2109":[31,31,31,32,31,31,30,29,30,29,30,30],"2110":[31,31,32,31,31,31,30,29,30,29,30,30],"2111":[31,32,31,32,31,30,30,30,29,29,30,30],"2112":[31,32,31,32,31,30,30,30,29,30,29,31],"2113":[31,31,32,31,31,31,30,29,30,29,30,30],"2114":[31,31,32,31,32,30,30,29,30,29,30,30],"2115":[31,32,31,32,31,30,30,30,29,29,30,31],"2116":[30,32,31,32,31,30,30,30,29,30,29,31],"2117":[31,31,32,31,31,31,30,29,30,29,30,30],"2118":[31,31,32,32,31,30,30,29,30,29,30,30],"2119":[31,32,31,32,31,30,30,30,29,29,30,31],"2120":[30,32,31,32,31,31,29,30,30,29,29,31],"2121":[31,31,32,31,31,31,30,29,30,29,30,30],"2122":[31,31,32,32,31,30,30,29,30,29,30,30],"2123":[31,32,31,32,31,30,30,30,29,29,30,31],"2124":[31,31,31,32,31,31,29,30,30,29,30,30],"2125":[31,31,32,31,31,31,30,29,30,29,30,30],"2126":[31,31,32,32,31,30,30,29,30,29,30,30],"2127":[31,32,31,32,31,30,30,30,29,29,30,31],"2128":[31,31,31,32,31,31,29,30,30,29,30,30],"2129":[31,31,32,31,31,31,30,29,30,29,30,30],"2130":[31,32,31,32,31,30,30,29,30,29,30,30],"2131":[31,32,31,32,31,30,30,30,29,29,30,31],"2132":[31,31,31,32,31,31,30,29,30,29,30,30],"2133":[31,31,32,31,31,31,30,29,30,29,30,30],"2134":[31,32,31,32,31,30,30,30,29,29,30,30],"2135":[31,32,31,32,31,30,30,30,29,30,29,31],"2136":[31,31,31,32,31,31,30,29,30,29,30,30],"2137":[31,31,32,31,31,31,30,29,30,29,30,30],"2138":[31,32,31,32,31,30,30,30,29,29,30,30],"2139":[31,32,31,32,31,30,30,30,29,30,29,31],"2140":[31,31,32,31,31,31,30,29,30,29,30,30],"2141":[31,31,32,31,32,30,30,29,30,29,30,30],"2142":[31,32,31,32,31,30,30,30,29,29,30,31],"2143":[30,32,31,32,31,30,30,30,29,30,29,31],"2144":[31,31,32,31,31,31,30,29,30,29,30,30],"2145":[31,31,32,32,31,30,30,29,30,29,30,30],"2146":[31,32,31,32,31,30,30,30,29,29,30,31],"2147":[30,32,31,32,31,30,30,30,29,30,29,31],"2148":[31,31,32,31,31,31,30,29,30,29,30,30],"2149":[31,31,32,32,31,30,30,29,30,29,30,30],"2150":[31,32,31,32,31,30,30,30,29,29,30,31],"2151":[31,31,31,32,31,31,29,30,30,29,29,31],"2152":[31,31,32,31,31,31,30,29,30,29,30,30],"2153":[31,31,32,32,31,30,30,29,30,29,30,30],"2154":[31,32,31,32,31,30,30,30,29,29,30,31],"2155":[31,31,31,32,31,31,29,30,30,29,30,30],"2156":[31,31,32,31,31,31,30,29,30,29,30,30],"2157":[31,32,31,32,31,30,30,29,30,29,30,30],"2158":[31,32,31,32,31,30,30,30,29,29,30,31],"2159":[31,31,31,32,31,31,30,29,30,29,30,30],"2160":[31,31,32,31,31,31,30,29,30,29,30,30],"2161":[31,32,31,32,31,30,30,30,29,29,30,30],"2162":[31,32,31,32,31,30,30,30,29,30,29,31],"2163":[31,31,31,32,31,31,30,29,30,29,30,30],"2164":[31,31,32,31,31,31,30,29,30,29,30,30],"2165":[31,32,31,32,31,30,30,30,29,29,30,30],"2166":[31,32,31,32,31,30,30,30,29,30,29,31],"2167":[31,31,31,32,31,31,30,29,30,29,30,30],"2168":[31,31,32,31,31,31,30,29,30,29,30,30],"2169":[31,32,31,32,31,30,30,30,29,29,30,31],"2170":[30,32,31,32,31,30,30,30,29,30,29,31],"2171":[31,31,32,31,31,31,30,29,30,29,30,30],"2172":[31,31,32,31,32,30,30,29,30,29,30,30],"2173":[31,32,31,32,31,30,30,30,29,29,30,31],"2174":[30,32,31,32,31,30,30,30,29,30,29,31],"2175":[31,31,32,31,31,31,30,29,30,29,30,30],"2176":[31,31,32,32,31,30,30,29,30,29,30,30],"2177":[31,32,31,32,31,30,30,30,29,29,30,31],"2178":[30,32,31,32,31,31,29,30,30,29,29,31],"2179":[31,31,32,31,31,31,30,29,30,29,30,30],"2180":[31,31,32,32,31,30,30,29,30,29,30,30],"2181":[31,32,31,32,31,30,30,30,29,29,30,31],"2182":[31,31,31,32,31,31,29,30,30,29,30,30],"2183":[31,31,32,31,31,31,30,29,30,29,30,30],"2184":[31,31,32,32,31,30,30,29,30,29,30,30],"2185":[31,32,31,32,31,30,30,30,29,29,30,31],"2186":[31,31,31,32,31,31,29,30,30,29,30,30],"2187":[31,31,32,31,31,31,30,29,30,29,30,30],"2188":[31,32,31,32,31,30,30,29,30,29,30,30],"2189":[31,32,31,32,31,30,30,30,29,29,30,31],"2190":[31,31,31,32,31,31,30,29,30,29,30,30],"2191":[31,31,32,31,31,31,30,29,30,29,30,30],"2192":[31,32,31,32,31,30,30,30,29,29,30,30],"2193":[31,32,31,32,31,30,30,30,29,30,29,31],"2194":[31,31,31,32,31,31,30,29,30,29,30,30],"2195":[31,31,32,31,31,31,30,29,30,29,30,30],"2196":[31,32,31,32,31,30,30,30,29,29,30,30],"2197":[31,32,31,32,31,30,30,30,29,30,29,31],"2198":[31,31,32,31,31,31,30,29,30,29,30,30],"2199":[31,31,32,31,32,30,30,29,30,29,30,30]};
+const BS_MIN_YEAR = 2000, BS_MAX_YEAR = 2199;
+const BS_AD_REFERENCE = { bsYear: 2000, bsMonth: 1, bsDay: 1, adDate: new Date(1943, 3, 14) };
+const NEPALI_MONTHS = ['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'];
+const BS_EPOCH = Date.UTC(1943, 3, 14), DAY_MS = 86400000;
 function getTotalDaysInBSYear(year) {
-    if (!BS_CALENDAR_DATA[year]) return 365;
-    return BS_CALENDAR_DATA[year].reduce((a, b) => a + b, 0);
+    if (!BS_CALENDAR_DATA[year]) throw new RangeError('BS year must be between 2000 and 2199');
+    return BS_CALENDAR_DATA[year].reduce((a,b) => a+b, 0);
 }
-
-/**
- * Get days in a specific BS month
- */
 function getDaysInBSMonth(year, month) {
-    if (!BS_CALENDAR_DATA[year]) return 30;
-    return BS_CALENDAR_DATA[year][month - 1] || 30;
+    if (!BS_CALENDAR_DATA[year] || !Number.isInteger(month) || month < 1 || month > 12) throw new RangeError('Invalid BS year or month');
+    return BS_CALENDAR_DATA[year][month-1];
 }
-
-/**
- * Convert BS date to AD date
- */
-function bsToAd(bsYear, bsMonth, bsDay) {
-    // Input validation
-    if (!bsYear || !bsMonth || !bsDay || 
-        typeof bsYear !== 'number' || typeof bsMonth !== 'number' || typeof bsDay !== 'number' ||
-        bsMonth < 1 || bsMonth > 12 || bsDay < 1 || bsDay > 32 ||
-        bsYear < 2082 || bsYear > 2092) {
-        throw new Error('Invalid BS date parameters');
-    }
-    
-    // Validate day against month
-    const maxDays = getDaysInBSMonth(bsYear, bsMonth);
-    if (bsDay > maxDays) {
-        throw new Error(`Invalid day ${bsDay} for BS month ${bsMonth} in year ${bsYear}`);
-    }
-    
-    let daysDiff = 0;
-    
-    // Calculate days from reference BS date
-    if (bsYear > BS_AD_REFERENCE.bsYear) {
-        // Add remaining days in reference year
-        for (let m = BS_AD_REFERENCE.bsMonth; m <= 12; m++) {
-            if (m === BS_AD_REFERENCE.bsMonth) {
-                daysDiff += getDaysInBSMonth(BS_AD_REFERENCE.bsYear, m) - BS_AD_REFERENCE.bsDay;
-            } else {
-                daysDiff += getDaysInBSMonth(BS_AD_REFERENCE.bsYear, m);
-            }
-        }
-        
-        // Add days for years in between
-        for (let y = BS_AD_REFERENCE.bsYear + 1; y < bsYear; y++) {
-            daysDiff += getTotalDaysInBSYear(y);
-        }
-        
-        // Add days in current year
-        for (let m = 1; m < bsMonth; m++) {
-            daysDiff += getDaysInBSMonth(bsYear, m);
-        }
-        daysDiff += bsDay;
-        
-    } else if (bsYear === BS_AD_REFERENCE.bsYear) {
-        if (bsMonth > BS_AD_REFERENCE.bsMonth) {
-            for (let m = BS_AD_REFERENCE.bsMonth; m < bsMonth; m++) {
-                if (m === BS_AD_REFERENCE.bsMonth) {
-                    daysDiff += getDaysInBSMonth(bsYear, m) - BS_AD_REFERENCE.bsDay;
-                } else {
-                    daysDiff += getDaysInBSMonth(bsYear, m);
-                }
-            }
-            daysDiff += bsDay;
-        } else if (bsMonth === BS_AD_REFERENCE.bsMonth) {
-            daysDiff = bsDay - BS_AD_REFERENCE.bsDay;
-        }
-    }
-    
-    // Calculate AD date
-    const adDate = new Date(BS_AD_REFERENCE.adDate);
-    adDate.setDate(adDate.getDate() + daysDiff);
-    
-    return {
-        year: adDate.getFullYear(),
-        month: adDate.getMonth() + 1,
-        day: adDate.getDate(),
-        date: adDate
-    };
-}
-
-/**
- * Convert AD date to BS date
- */
-function adToBs(adYear, adMonth, adDay) {
-    // Input validation
-    if (!adYear || !adMonth || !adDay || 
-        typeof adYear !== 'number' || typeof adMonth !== 'number' || typeof adDay !== 'number' ||
-        adMonth < 1 || adMonth > 12 || adDay < 1 || adDay > 31 ||
-        adYear < 2020 || adYear > 2100) {
-        throw new Error('Invalid AD date parameters');
-    }
-    
-    const targetDate = new Date(adYear, adMonth - 1, adDay);
-    const refDate = new Date(BS_AD_REFERENCE.adDate);
-    
-    // Calculate difference in days
-    const diffTime = targetDate - refDate;
-    let diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
-    let bsYear = BS_AD_REFERENCE.bsYear;
-    let bsMonth = BS_AD_REFERENCE.bsMonth;
-    let bsDay = BS_AD_REFERENCE.bsDay;
-    
-    if (diffDays >= 0) {
-        // Forward calculation
-        bsDay += diffDays;
-        
-        while (bsDay > getDaysInBSMonth(bsYear, bsMonth)) {
-            bsDay -= getDaysInBSMonth(bsYear, bsMonth);
-            bsMonth++;
-            
-            if (bsMonth > 12) {
-                bsMonth = 1;
-                bsYear++;
-            }
-        }
-    } else {
-        // Backward calculation
-        bsDay += diffDays;
-        
-        while (bsDay <= 0) {
-            bsMonth--;
-            if (bsMonth < 1) {
-                bsMonth = 12;
-                bsYear--;
-            }
-            bsDay += getDaysInBSMonth(bsYear, bsMonth);
-        }
-    }
-    
-    return {
-        year: bsYear,
-        month: bsMonth,
-        day: bsDay
-    };
-}
-
-/**
- * Get current Nepali date
- */
-function getCurrentNepaliDate() {
-    const today = new Date();
-    return adToBs(today.getFullYear(), today.getMonth() + 1, today.getDate());
-}
-
-/**
- * Format BS date as string
- */
-function formatBsDate(bsYear, bsMonth, bsDay) {
-    return `${bsYear}/${String(bsMonth).padStart(2, '0')}/${String(bsDay).padStart(2, '0')}`;
-}
-
-/**
- * Format AD date as string
- */
-function formatAdDate(adYear, adMonth, adDay) {
-    return `${adYear}-${String(adMonth).padStart(2, '0')}-${String(adDay).padStart(2, '0')}`;
-}
-
-/**
- * Get Nepali month name
- */
-function getNepaliMonthName(month) {
-    return NEPALI_MONTHS[month - 1] || '';
-}
-
-/**
- * Get day of week for BS date
- */
-function getDayOfWeek(bsYear, bsMonth, bsDay) {
-    const adDate = bsToAd(bsYear, bsMonth, bsDay);
-    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    return dayNames[adDate.date.getDay()];
-}
-
-/**
- * Validate BS date
- */
 function isValidBsDate(year, month, day) {
-    if (!BS_CALENDAR_DATA[year]) return false;
-    if (month < 1 || month > 12) return false;
-    if (day < 1 || day > getDaysInBSMonth(year, month)) return false;
-    return true;
+    return Number.isInteger(year) && Number.isInteger(month) && Number.isInteger(day) && !!BS_CALENDAR_DATA[year] && month >= 1 && month <= 12 && day >= 1 && day <= BS_CALENDAR_DATA[year][month-1];
 }
+function bsToAd(year, month, day) {
+    if (!isValidBsDate(year, month, day)) throw new RangeError('Invalid or unsupported BS date (2000–2199)');
+    let days = day - 1;
+    for (let y = BS_MIN_YEAR; y < year; y++) days += getTotalDaysInBSYear(y);
+    for (let m = 1; m < month; m++) days += getDaysInBSMonth(year, m);
+    const utc = new Date(BS_EPOCH + days * DAY_MS);
+    const y = utc.getUTCFullYear(), m = utc.getUTCMonth()+1, d = utc.getUTCDate();
+    return {year:y, month:m, day:d, date:new Date(y, m-1, d)};
+}
+function adToBs(year, month, day) {
+    if (![year, month, day].every(Number.isInteger) || year < 1 || month < 1 || month > 12 || day < 1 || day > 31) throw new RangeError('Invalid AD date');
+    const utc = new Date(Date.UTC(year, month-1, day));
+    if (utc.getUTCFullYear() !== year || utc.getUTCMonth() !== month-1 || utc.getUTCDate() !== day) throw new RangeError('Invalid AD date');
+    let days = (utc.getTime() - BS_EPOCH) / DAY_MS;
+    if (days < 0) throw new RangeError('AD date is outside the supported BS range');
+    let y = BS_MIN_YEAR;
+    while (y <= BS_MAX_YEAR && days >= getTotalDaysInBSYear(y)) days -= getTotalDaysInBSYear(y++);
+    if (y > BS_MAX_YEAR) throw new RangeError('AD date is outside the supported BS range');
+    let m = 1;
+    while (days >= getDaysInBSMonth(y,m)) days -= getDaysInBSMonth(y,m++);
+    return {year:y, month:m, day:days+1};
+}
+function getCurrentNepaliDate() { const d = new Date(); return adToBs(d.getFullYear(), d.getMonth()+1, d.getDate()); }
+function formatBsDate(y,m,d) { return `${y}/${String(m).padStart(2,'0')}/${String(d).padStart(2,'0')}`; }
+function formatAdDate(y,m,d) { return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+function getNepaliMonthName(month) { return NEPALI_MONTHS[month-1] || ''; }
+function getDayOfWeek(y,m,d) { return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][bsToAd(y,m,d).date.getDay()]; }
