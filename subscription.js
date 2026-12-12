@@ -173,7 +173,7 @@ async function renderSubscriptionList() {
         return;
     }
     
-    const activeFilter = document.querySelector('#subscriptionView .filter-btn.active');
+    const activeFilter = document.querySelector('#subscriptionsModule .filter-btn.active');
     if (!activeFilter) {
         return;
     }

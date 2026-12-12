@@ -11,7 +11,8 @@
 async function updateBudgetOverview(bsYear, bsMonth) {
     const budgets = await getMonthBudget(bsYear, bsMonth);
     const totalBudget = budgets.reduce((sum, b) => sum + parseFloat(b.amount), 0);
-    const spent = await getMonthlyExpense(bsYear, bsMonth);
+    const { expenses } = await getMonthlyTransactions(bsYear, bsMonth);
+    const spent = expenses.reduce((sum, item) => sum + convertCurrency(Number(item.amount) || 0, item.currency || 'NPR', 'NPR'), 0);
     const remaining = totalBudget - spent;
     const percentage = totalBudget > 0 ? (spent / totalBudget) * 100 : 0;
 
@@ -22,6 +23,8 @@ async function updateBudgetOverview(bsYear, bsMonth) {
     const budgetPercentage = safeGetElementById('budgetPercentage');
     
     if (budgetTotal) budgetTotal.textContent = `Rs. ${totalBudget.toLocaleString()}`;
+    const summaryTotal = safeGetElementById('trackerBudgetTotal');
+    if (summaryTotal) summaryTotal.textContent = `Rs. ${totalBudget.toLocaleString()}`;
     if (budgetSpent) budgetSpent.textContent = `Rs. ${spent.toLocaleString()}`;
     if (budgetRemaining) budgetRemaining.textContent = `Rs. ${remaining.toLocaleString()}`;
     
@@ -37,6 +40,8 @@ async function updateBudgetOverview(bsYear, bsMonth) {
     }
     
     if (budgetPercentage) budgetPercentage.textContent = `${percentage.toFixed(1)}%`;
+    const summaryPercentage = safeGetElementById('trackerBudgetPercentage');
+    if (summaryPercentage) summaryPercentage.textContent = `${percentage.toFixed(1)}%`;
 }
 
 /**
@@ -294,7 +299,7 @@ function showBillForm(bill = null) {
  */
 async function renderBillsList() {
     const container = document.getElementById('billsList');
-    const activeFilter = document.querySelector('#billsView .filter-btn.active').dataset.filter;
+    const activeFilter = document.querySelector('#billsModule .filter-btn.active')?.dataset.filter || 'all';
     
     let bills = await enhancedBillDB.getAll();
     const today = getCurrentNepaliDate();
@@ -375,7 +380,13 @@ function addDaysToBsDate(bsDateStr, days) {
  */
 async function renderUpcomingBillsList() {
     const container = document.getElementById('upcomingBillsList');
-    const bills = await getUpcomingBills();
+    if (!container) return;
+    const now = getCurrentNepaliDate();
+    const todayBs = formatBsDate(now.year, now.month, now.day);
+    const endBs = addDaysToBsDate(todayBs, 30);
+    const bills = (await enhancedBillDB.getAll())
+        .filter(bill => bill.status !== 'paid' && bill.dueDate >= todayBs && bill.dueDate <= endBs)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
 
     if (bills.length === 0) {
         container.innerHTML = '<p style="color: var(--text-secondary);">No upcoming bills</p>';

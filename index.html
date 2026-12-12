@@ -4,17 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Complete Nepali Calendar with Finance, Insurance, Vehicle, Subscription Management">
-    <meta name="theme-color" content="#4A90E2">
+    <meta name="theme-color" content="#173d4d">
     <title>Nepali Calendar 2000–2199 - Complete Manager</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.13">
+    <link rel="stylesheet" href="style.css?v=2.17">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='80'>📅</text></svg>">
 </head>
 <body>
     <!-- Header -->
     <header class="app-header">
         <div class="header-content">
-            <h1>📅 Nepali Calendar</h1>
+            <div class="brand-title"><span class="brand-kicker">YOUR EVERYDAY COMPANION</span><h1>📅 Nepali Calendar</h1></div>
             <div class="header-dates">
                 <div class="bs-date" id="headerBSDate">BS: Loading...</div>
                 <div class="ad-date" id="headerADDate">AD: Loading...</div>
@@ -34,12 +34,13 @@
 
     <!-- Navigation Tabs -->
     <nav class="nav-tabs" aria-label="Main navigation">
-        <button class="nav-tab active" data-view="calendar">📅 Calendar</button>
+        <button class="nav-tab active" data-view="calendar" aria-current="page">📅 Calendar</button>
         <button class="nav-tab" data-view="tracker">💰 Finance Tracker</button>
         <button class="nav-tab" data-view="financial">💳 Financial Manager</button>
         <button class="nav-tab" data-view="assets">🛡️ Asset Manager</button>
         <button class="nav-tab" data-view="medicine" onclick="if(typeof initMedicineTracker==='function' && !this.dataset.initialized){initMedicineTracker();this.dataset.initialized='1';}">💊 Medicine Tracker</button>
         <button class="nav-tab" data-view="notes">📝 Notes</button>
+        <button class="nav-tab" data-view="dateTools">🗓️ Date Tools</button>
         <button class="nav-tab" data-view="settings">⚙️ Settings</button>
     </nav>
 
@@ -48,31 +49,6 @@
         
         <!-- Calendar View -->
         <section id="calendarView" class="view active">
-            <details class="date-tools">
-                <summary>📅 Date converter &amp; age calculator</summary>
-                <div class="date-tools-content">
-                    <p class="date-tools-note">BS 2000–2199 · Future dates include projections and are estimates.</p>
-                    <section class="date-tool-section" aria-labelledby="converter-heading">
-                        <h3 id="converter-heading">BS / AD converter</h3>
-                        <p>Enter a date in either calendar, then choose a direction.</p>
-                        <div class="form-row">
-                            <div class="form-group"><label for="toolBsDate">BS date</label><input id="toolBsDate" type="text" placeholder="YYYY/MM/DD" autocomplete="off"></div>
-                            <div class="form-group"><label for="toolAdDate">AD date</label><input id="toolAdDate" type="date" placeholder="YYYY-MM-DD" autocomplete="off"></div>
-                        </div>
-                        <div class="date-tool-actions"><button type="button" id="toolBsToAd">BS → AD</button><button type="button" id="toolAdToBs">AD → BS</button></div>
-                    </section>
-                    <section class="date-tool-section" aria-labelledby="age-heading">
-                        <h3 id="age-heading">Age calculator</h3>
-                        <p>Calculate age between two BS dates.</p>
-                        <div class="form-row">
-                            <div class="form-group"><label for="ageBirthDate">Birth date (BS)</label><input id="ageBirthDate" type="text" placeholder="YYYY/MM/DD" autocomplete="off"></div>
-                            <div class="form-group"><label for="ageAsOfDate">Age as of (BS)</label><input id="ageAsOfDate" type="text" placeholder="YYYY/MM/DD" autocomplete="off"></div>
-                        </div>
-                        <div class="date-tool-actions"><button type="button" id="calculateAge">Calculate age</button></div>
-                    </section>
-                    <p id="dateToolResult" role="status" aria-live="polite"></p>
-                </div>
-            </details>
             <!-- View Switcher -->
             <div class="view-switcher">
                 <button class="view-switch-btn" data-calendar-view="year">Year</button>
@@ -83,68 +59,15 @@
 
             <!-- Calendar Controls -->
             <div class="calendar-controls">
-                <button id="prevMonth">◀</button>
+                <button id="prevMonth" aria-label="Previous month">◀</button>
                 <div class="date-selector">
-                    <select id="yearSelect"></select>
-                    <select id="monthSelect"></select>
+                    <select id="yearSelect" aria-label="BS year"></select>
+                    <select id="monthSelect" aria-label="BS month"></select>
                 </div>
-                <button id="nextMonth">▶</button>
+                <button id="nextMonth" aria-label="Next month">▶</button>
                 
                 <!-- Import and Export Buttons -->
-                <div class="import-export-buttons">
-                    <!-- Export Dropdown -->
-                    <div class="dropdown-container">
-                        <button class="btn-export" id="calendarExportBtn">
-                            📤 Export
-                        </button>
-                        <div class="dropdown-menu" id="calendarExportMenu">
-                            <button class="dropdown-item" onclick="exportCalendarData('monthly')">
-                                📄 Export Monthly Calendar
-                            </button>
-                            <button class="dropdown-item" onclick="exportCalendarData('yearly')">
-                                📅 Export Yearly Calendar
-                            </button>
-                            <button class="dropdown-item" onclick="exportCalendarData('holidays')">
-                                🎉 Export Yearly Holidays
-                            </button>
-                            <button class="dropdown-item" onclick="exportCalendarData('events')">
-                                📝 Export All Events & Notes
-                            </button>
-                            <button class="dropdown-item" onclick="exportCalendarData('complete')">
-                                📦 Export Complete Calendar
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <!-- Import Dropdown -->
-                    <div class="dropdown-container">
-                        <button class="btn-import" id="calendarImportBtn">
-                            📥 Import
-                        </button>
-                        <div class="dropdown-menu" id="calendarImportMenu">
-                            <button class="dropdown-item" onclick="document.getElementById('calendarImportMonthly').click()">
-                                📅 Import Monthly Calendar
-                            </button>
-                            <button class="dropdown-item" onclick="document.getElementById('calendarImportYearly').click()">
-                                📅 Import Yearly Calendar
-                            </button>
-                            <button class="dropdown-item" onclick="document.getElementById('calendarImportHolidays').click()">
-                                🎉 Import Holidays
-                            </button>
-                            <button class="dropdown-item" onclick="document.getElementById('calendarImportEvents').click()">
-                                📝 Import Events & Notes
-                            </button>
-                            <button class="dropdown-item" onclick="document.getElementById('calendarImportComplete').click()">
-                                📦 Import Complete Calendar
-                            </button>
-                            <input type="file" id="calendarImportMonthly" accept=".json,.xlsx,.xls" style="display: none;" onchange="importCalendarData('monthly', this)">
-                            <input type="file" id="calendarImportYearly" accept=".json,.xlsx,.xls" style="display: none;" onchange="importCalendarData('yearly', this)">
-                            <input type="file" id="calendarImportHolidays" accept=".json,.xlsx,.xls" style="display: none;" onchange="importCalendarData('holidays', this)">
-                            <input type="file" id="calendarImportEvents" accept=".json,.xlsx,.xls" style="display: none;" onchange="importCalendarData('events', this)">
-                            <input type="file" id="calendarImportComplete" accept=".json,.xlsx,.xls" style="display: none;" onchange="importCalendarData('complete', this)">
-                        </div>
-                    </div>
-                </div>
+                
             </div>
 
             <!-- Year View -->
@@ -251,6 +174,63 @@
                     </div>
                 </div>
             </div>
+                    <div class="data-transfer" aria-label="Import and export">
+                <h3>Import &amp; export</h3>
+                <div class="import-export-buttons">
+                    <!-- Export Dropdown -->
+                    <div class="dropdown-container">
+                        <button class="btn-export" id="calendarExportBtn">
+                            📤 Export
+                        </button>
+                        <div class="dropdown-menu" id="calendarExportMenu">
+                            <button class="dropdown-item" onclick="exportCalendarData('monthly')">
+                                📄 Export Monthly Calendar
+                            </button>
+                            <button class="dropdown-item" onclick="exportCalendarData('yearly')">
+                                📅 Export Yearly Calendar
+                            </button>
+                            <button class="dropdown-item" onclick="exportCalendarData('holidays')">
+                                🎉 Export Yearly Holidays
+                            </button>
+                            <button class="dropdown-item" onclick="exportCalendarData('events')">
+                                📝 Export All Events & Notes
+                            </button>
+                            <button class="dropdown-item" onclick="exportCalendarData('complete')">
+                                📦 Export Complete Calendar
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Import Dropdown -->
+                    <div class="dropdown-container">
+                        <button class="btn-import" id="calendarImportBtn">
+                            📥 Import
+                        </button>
+                        <div class="dropdown-menu" id="calendarImportMenu">
+                            <button class="dropdown-item" onclick="document.getElementById('calendarImportMonthly').click()">
+                                📅 Import Monthly Calendar
+                            </button>
+                            <button class="dropdown-item" onclick="document.getElementById('calendarImportYearly').click()">
+                                📅 Import Yearly Calendar
+                            </button>
+                            <button class="dropdown-item" onclick="document.getElementById('calendarImportHolidays').click()">
+                                🎉 Import Holidays
+                            </button>
+                            <button class="dropdown-item" onclick="document.getElementById('calendarImportEvents').click()">
+                                📝 Import Events & Notes
+                            </button>
+                            <button class="dropdown-item" onclick="document.getElementById('calendarImportComplete').click()">
+                                📦 Import Complete Calendar
+                            </button>
+                            <input type="file" id="calendarImportMonthly" accept=".json,.xlsx,.xls" style="display: none;" onchange="importCalendarData('monthly', this)">
+                            <input type="file" id="calendarImportYearly" accept=".json,.xlsx,.xls" style="display: none;" onchange="importCalendarData('yearly', this)">
+                            <input type="file" id="calendarImportHolidays" accept=".json,.xlsx,.xls" style="display: none;" onchange="importCalendarData('holidays', this)">
+                            <input type="file" id="calendarImportEvents" accept=".json,.xlsx,.xls" style="display: none;" onchange="importCalendarData('events', this)">
+                            <input type="file" id="calendarImportComplete" accept=".json,.xlsx,.xls" style="display: none;" onchange="importCalendarData('complete', this)">
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- Finance Tracker View (Combined Tracker & Budget) -->
@@ -272,91 +252,7 @@
                     </div>
                     
                     <!-- Import and Export Buttons -->
-                    <div class="import-export-buttons">
-                        <!-- Export Dropdown -->
-                        <div class="dropdown-container">
-                            <button class="btn-export" id="trackerExportBtn">
-                                📤 Export
-                            </button>
-                            <div class="dropdown-menu" id="trackerExportMenu">
-                                <div class="dropdown-section">
-                                    <h5>💰 Transactions</h5>
-                                    <button class="dropdown-item" onclick="exportTrackerData('income')">
-                                        💵 Export Income Only
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportTrackerData('expenses')">
-                                        💸 Export Expenses Only
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportTrackerData('recurring')">
-                                        🔄 Export Recurring Transactions
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportTrackerData('monthly')">
-                                        📊 Export Monthly Summary
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportTrackerData('complete')">
-                                        📦 Export Complete Tracker
-                                    </button>
-                                </div>
-                                <div class="dropdown-section">
-                                    <h5>📊 Budget</h5>
-                                    <button class="dropdown-item" onclick="exportData('budget', 'json')">
-                                        📄 Export Budget as JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportData('budget', 'excel')">
-                                        📊 Export Budget as Excel
-                                    </button>
-                                </div>
-                                <div class="dropdown-section">
-                                    <h5>📦 Complete Finance</h5>
-                                    <button class="dropdown-item" onclick="exportData('finance', 'json')">
-                                        📄 Export All as JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportData('finance', 'excel')">
-                                        📊 Export All as Excel
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Import Dropdown -->
-                        <div class="dropdown-container">
-                            <button class="btn-import" id="trackerImportBtn">
-                                📥 Import
-                            </button>
-                            <div class="dropdown-menu" id="trackerImportMenu">
-                                <div class="dropdown-section">
-                                    <h5>💰 Transactions</h5>
-                                    <button class="dropdown-item" onclick="document.getElementById('trackerImportIncome').click()">
-                                        💵 Import Income
-                                    </button>
-                                    <button class="dropdown-item" onclick="document.getElementById('trackerImportExpenses').click()">
-                                        💸 Import Expenses
-                                    </button>
-                                    <button class="dropdown-item" onclick="document.getElementById('trackerImportRecurring').click()">
-                                        🔄 Import Recurring
-                                    </button>
-                                    <button class="dropdown-item" onclick="document.getElementById('trackerImportComplete').click()">
-                                        📦 Import Complete Tracker
-                                    </button>
-                                    <input type="file" id="trackerImportIncome" accept=".json,.xlsx,.xls" style="display: none;" onchange="importTrackerData('income', this)">
-                                    <input type="file" id="trackerImportExpenses" accept=".json,.xlsx,.xls" style="display: none;" onchange="importTrackerData('expenses', this)">
-                                    <input type="file" id="trackerImportRecurring" accept=".json,.xlsx,.xls" style="display: none;" onchange="importTrackerData('recurring', this)">
-                                    <input type="file" id="trackerImportComplete" accept=".json,.xlsx,.xls" style="display: none;" onchange="importTrackerData('complete', this)">
-                                </div>
-                                <div class="dropdown-section">
-                                    <h5>📊 Budget</h5>
-                                    <button class="dropdown-item" onclick="document.getElementById('budgetImportFile').click()">
-                                        📄 Import Budget from JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="document.getElementById('budgetImportExcel').click()">
-                                        📊 Import Budget from Excel
-                                    </button>
-                                    <input type="file" id="budgetImportFile" accept=".json" style="display: none;" onchange="importData('budget', 'json', this)">
-                                    <input type="file" id="budgetImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importData('budget', 'excel', this)">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    
                 </div>
             </div>
 
@@ -367,11 +263,11 @@
                         <h4>💰 Transactions</h4>
                         <div class="metric">
                             <span class="label">Monthly Income</span>
-                            <span class="value income" id="monthlyIncome">Rs. 0</span>
+                            <span class="value income" id="trackerMonthlyIncome">Rs. 0</span>
                         </div>
                         <div class="metric">
                             <span class="label">Monthly Expenses</span>
-                            <span class="value expense" id="monthlyExpense">Rs. 0</span>
+                            <span class="value expense" id="trackerMonthlyExpense">Rs. 0</span>
                         </div>
                     </div>
                     
@@ -379,11 +275,11 @@
                         <h4>📊 Budget</h4>
                         <div class="metric">
                             <span class="label">Budget Total</span>
-                            <span class="value" id="budgetTotal">Rs. 0</span>
+                            <span class="value" id="trackerBudgetTotal">Rs. 0</span>
                         </div>
                         <div class="metric">
                             <span class="label">Budget Used</span>
-                            <span class="value" id="budgetPercentage">0%</span>
+                            <span class="value" id="trackerBudgetPercentage">0%</span>
                         </div>
                     </div>
                 </div>
@@ -502,6 +398,94 @@
                     <div id="recentSmsList"></div>
                 </div>
             </div>
+                    <div class="data-transfer" aria-label="Import and export">
+                <h3>Import &amp; export</h3>
+                <div class="import-export-buttons">
+                        <!-- Export Dropdown -->
+                        <div class="dropdown-container">
+                            <button class="btn-export" id="trackerExportBtn">
+                                📤 Export
+                            </button>
+                            <div class="dropdown-menu" id="trackerExportMenu">
+                                <div class="dropdown-section">
+                                    <h5>💰 Transactions</h5>
+                                    <button class="dropdown-item" onclick="exportTrackerData('income')">
+                                        💵 Export Income Only
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportTrackerData('expenses')">
+                                        💸 Export Expenses Only
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportTrackerData('recurring')">
+                                        🔄 Export Recurring Transactions
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportTrackerData('monthly')">
+                                        📊 Export Monthly Summary
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportTrackerData('complete')">
+                                        📦 Export Complete Tracker
+                                    </button>
+                                </div>
+                                <div class="dropdown-section">
+                                    <h5>📊 Budget</h5>
+                                    <button class="dropdown-item" onclick="exportData('budget', 'json')">
+                                        📄 Export Budget as JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportData('budget', 'excel')">
+                                        📊 Export Budget as Excel
+                                    </button>
+                                </div>
+                                <div class="dropdown-section">
+                                    <h5>📦 Complete Finance</h5>
+                                    <button class="dropdown-item" onclick="exportData('finance', 'json')">
+                                        📄 Export All as JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportData('finance', 'excel')">
+                                        📊 Export All as Excel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Import Dropdown -->
+                        <div class="dropdown-container">
+                            <button class="btn-import" id="trackerImportBtn">
+                                📥 Import
+                            </button>
+                            <div class="dropdown-menu" id="trackerImportMenu">
+                                <div class="dropdown-section">
+                                    <h5>💰 Transactions</h5>
+                                    <button class="dropdown-item" onclick="document.getElementById('trackerImportIncome').click()">
+                                        💵 Import Income
+                                    </button>
+                                    <button class="dropdown-item" onclick="document.getElementById('trackerImportExpenses').click()">
+                                        💸 Import Expenses
+                                    </button>
+                                    <button class="dropdown-item" onclick="document.getElementById('trackerImportRecurring').click()">
+                                        🔄 Import Recurring
+                                    </button>
+                                    <button class="dropdown-item" onclick="document.getElementById('trackerImportComplete').click()">
+                                        📦 Import Complete Tracker
+                                    </button>
+                                    <input type="file" id="trackerImportIncome" accept=".json,.xlsx,.xls" style="display: none;" onchange="importTrackerData('income', this)">
+                                    <input type="file" id="trackerImportExpenses" accept=".json,.xlsx,.xls" style="display: none;" onchange="importTrackerData('expenses', this)">
+                                    <input type="file" id="trackerImportRecurring" accept=".json,.xlsx,.xls" style="display: none;" onchange="importTrackerData('recurring', this)">
+                                    <input type="file" id="trackerImportComplete" accept=".json,.xlsx,.xls" style="display: none;" onchange="importTrackerData('complete', this)">
+                                </div>
+                                <div class="dropdown-section">
+                                    <h5>📊 Budget</h5>
+                                    <button class="dropdown-item" onclick="document.getElementById('budgetImportFile').click()">
+                                        📄 Import Budget from JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="document.getElementById('budgetImportExcel').click()">
+                                        📊 Import Budget from Excel
+                                    </button>
+                                    <input type="file" id="budgetImportFile" accept=".json" style="display: none;" onchange="importData('budget', 'json', this)">
+                                    <input type="file" id="budgetImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importData('budget', 'excel', this)">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            </div>
         </section>
 
         <!-- Financial Manager View (Combined Bills, Goals & Subscriptions) -->
@@ -521,123 +505,7 @@
                     </div>
                     
                     <!-- Import and Export Buttons -->
-                    <div class="import-export-buttons">
-                        <!-- Export Dropdown -->
-                        <div class="dropdown-container">
-                            <button class="btn-export" id="financialExportBtn">
-                                📤 Export
-                            </button>
-                            <div class="dropdown-menu" id="financialExportMenu">
-                                <div class="dropdown-section">
-                                    <h5>💳 Bills</h5>
-                                    <button class="dropdown-item" onclick="exportData('bills', 'json')">
-                                        📄 Export Bills as JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportData('bills', 'excel')">
-                                        📊 Export Bills as Excel
-                                    </button>
-                                </div>
-                                <div class="dropdown-section">
-                                    <h5>🎯 Goals</h5>
-                                    <button class="dropdown-item" onclick="exportData('goals', 'json')">
-                                        📄 Export Goals as JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportData('goals', 'excel')">
-                                        📊 Export Goals as Excel
-                                    </button>
-                                </div>
-                                <div class="dropdown-section">
-                                    <h5>📺 Subscriptions</h5>
-                                    <button class="dropdown-item" onclick="exportData('subscription', 'json')">
-                                        📄 Export Subscriptions as JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportData('subscription', 'excel')">
-                                        📊 Export Subscriptions as Excel
-                                    </button>
-                                </div>
-                                <div class="dropdown-section">
-                                    <h5>🛒 Shopping</h5>
-                                    <button class="dropdown-item" onclick="exportData('shopping', 'json')">
-                                        📄 Export Shopping as JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportData('shopping', 'excel')">
-                                        📊 Export Shopping as Excel
-                                    </button>
-                                </div>
-                                <div class="dropdown-section">
-                                    <h5>📋 Custom Data</h5>
-                                    <button class="dropdown-item" onclick="exportData('custom', 'json')">
-                                        📄 Export Custom as JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportData('custom', 'excel')">
-                                        📊 Export Custom as Excel
-                                    </button>
-                                </div>
-                                <div class="dropdown-section">
-                                    <h5>📦 Complete Financial</h5>
-                                    <button class="dropdown-item" onclick="exportData('financial', 'json')">
-                                        📄 Export All as JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportData('financial', 'excel')">
-                                        📊 Export All as Excel
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Import Dropdown -->
-                        <div class="dropdown-container">
-                            <button class="btn-import" id="financialImportBtn">
-                                📥 Import
-                            </button>
-                            <div class="dropdown-menu" id="financialImportMenu">
-                                <div class="dropdown-section">
-                                    <h5>💳 Bills</h5>
-                                    <button class="dropdown-item" onclick="document.getElementById('billsImportFile').click()">
-                                        📄 Import Bills from JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="document.getElementById('billsImportExcel').click()">
-                                        📊 Import Bills from Excel
-                                    </button>
-                                    <input type="file" id="billsImportFile" accept=".json" style="display: none;" onchange="importData('bills', 'json', this)">
-                                    <input type="file" id="billsImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importData('bills', 'excel', this)">
-                                </div>
-                                <div class="dropdown-section">
-                                    <h5>🎯 Goals</h5>
-                                    <button class="dropdown-item" onclick="document.getElementById('goalsImportFile').click()">
-                                        📄 Import Goals from JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="document.getElementById('goalsImportExcel').click()">
-                                        📊 Import Goals from Excel
-                                    </button>
-                                    <input type="file" id="goalsImportFile" accept=".json" style="display: none;" onchange="importData('goals', 'json', this)">
-                                    <input type="file" id="goalsImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importData('goals', 'excel', this)">
-                                </div>
-                                <div class="dropdown-section">
-                                    <h5>🛒 Shopping</h5>
-                                    <button class="dropdown-item" onclick="document.getElementById('shoppingImportFile').click()">
-                                        📄 Import Shopping from JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="document.getElementById('shoppingImportExcel').click()">
-                                        📊 Import Shopping from Excel
-                                    </button>
-                                    <input type="file" id="shoppingImportFile" accept=".json" style="display: none;" onchange="importData('shopping', 'json', this)">
-                                    <input type="file" id="shoppingImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importData('shopping', 'excel', this)">
-                                </div>
-                                <div class="dropdown-section">
-                                    <h5>📋 Custom Data</h5>
-                                    <button class="dropdown-item" onclick="document.getElementById('customImportFile').click()">
-                                        📄 Import Custom from JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="document.getElementById('customImportExcel').click()">
-                                        📊 Import Custom from Excel
-                                    </button>
-                                    <input type="file" id="customImportFile" accept=".json" style="display: none;" onchange="importData('custom', 'json', this)">
-                                    <input type="file" id="customImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importData('custom', 'excel', this)">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    
                 </div>
             </div>
 
@@ -765,6 +633,126 @@
                 <div class="custom-types" id="customTypes"></div>
                 <div class="custom-items" id="customItems"></div>
             </div>
+                    <div class="data-transfer" aria-label="Import and export">
+                <h3>Import &amp; export</h3>
+                <div class="import-export-buttons">
+                        <!-- Export Dropdown -->
+                        <div class="dropdown-container">
+                            <button class="btn-export" id="financialExportBtn">
+                                📤 Export
+                            </button>
+                            <div class="dropdown-menu" id="financialExportMenu">
+                                <div class="dropdown-section">
+                                    <h5>💳 Bills</h5>
+                                    <button class="dropdown-item" onclick="exportData('bills', 'json')">
+                                        📄 Export Bills as JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportData('bills', 'excel')">
+                                        📊 Export Bills as Excel
+                                    </button>
+                                </div>
+                                <div class="dropdown-section">
+                                    <h5>🎯 Goals</h5>
+                                    <button class="dropdown-item" onclick="exportData('goals', 'json')">
+                                        📄 Export Goals as JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportData('goals', 'excel')">
+                                        📊 Export Goals as Excel
+                                    </button>
+                                </div>
+                                <div class="dropdown-section">
+                                    <h5>📺 Subscriptions</h5>
+                                    <button class="dropdown-item" onclick="exportData('subscription', 'json')">
+                                        📄 Export Subscriptions as JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportData('subscription', 'excel')">
+                                        📊 Export Subscriptions as Excel
+                                    </button>
+                                </div>
+                                <div class="dropdown-section">
+                                    <h5>🛒 Shopping</h5>
+                                    <button class="dropdown-item" onclick="exportData('shopping', 'json')">
+                                        📄 Export Shopping as JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportData('shopping', 'excel')">
+                                        📊 Export Shopping as Excel
+                                    </button>
+                                </div>
+                                <div class="dropdown-section">
+                                    <h5>📋 Custom Data</h5>
+                                    <button class="dropdown-item" onclick="exportData('custom', 'json')">
+                                        📄 Export Custom as JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportData('custom', 'excel')">
+                                        📊 Export Custom as Excel
+                                    </button>
+                                </div>
+                                <div class="dropdown-section">
+                                    <h5>📦 Complete Financial</h5>
+                                    <button class="dropdown-item" onclick="exportData('financial', 'json')">
+                                        📄 Export All as JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportData('financial', 'excel')">
+                                        📊 Export All as Excel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Import Dropdown -->
+                        <div class="dropdown-container">
+                            <button class="btn-import" id="financialImportBtn">
+                                📥 Import
+                            </button>
+                            <div class="dropdown-menu" id="financialImportMenu">
+                                <div class="dropdown-section">
+                                    <h5>💳 Bills</h5>
+                                    <button class="dropdown-item" onclick="document.getElementById('billsImportFile').click()">
+                                        📄 Import Bills from JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="document.getElementById('billsImportExcel').click()">
+                                        📊 Import Bills from Excel
+                                    </button>
+                                    <input type="file" id="billsImportFile" accept=".json" style="display: none;" onchange="importData('bills', 'json', this)">
+                                    <input type="file" id="billsImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importData('bills', 'excel', this)">
+                                </div>
+                                <div class="dropdown-section">
+                                    <h5>🎯 Goals</h5>
+                                    <button class="dropdown-item" onclick="document.getElementById('goalsImportFile').click()">
+                                        📄 Import Goals from JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="document.getElementById('goalsImportExcel').click()">
+                                        📊 Import Goals from Excel
+                                    </button>
+                                    <input type="file" id="goalsImportFile" accept=".json" style="display: none;" onchange="importData('goals', 'json', this)">
+                                    <input type="file" id="goalsImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importData('goals', 'excel', this)">
+                                </div>
+                                <div class="dropdown-section">
+                                    <h5>🛒 Shopping</h5>
+                                    <button class="dropdown-item" onclick="document.getElementById('shoppingImportFile').click()">
+                                        📄 Import Shopping from JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="document.getElementById('shoppingImportExcel').click()">
+                                        📊 Import Shopping from Excel
+                                    </button>
+                                    <input type="file" id="shoppingImportFile" accept=".json" style="display: none;" onchange="importData('shopping', 'json', this)">
+                                    <input type="file" id="shoppingImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importData('shopping', 'excel', this)">
+                                </div>
+                                <div class="dropdown-section">
+                                    <h5>📋 Custom Data</h5>
+                                    <button class="dropdown-item" onclick="document.getElementById('customImportFile').click()">
+                                        📄 Import Custom from JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="document.getElementById('customImportExcel').click()">
+                                        📊 Import Custom from Excel
+                                    </button>
+                                    <input type="file" id="customImportFile" accept=".json" style="display: none;" onchange="importData('custom', 'json', this)">
+                                    <input type="file" id="customImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importData('custom', 'excel', this)">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            </div>
         </section>
 
         <!-- Asset Manager View (Combined Insurance & Vehicle) -->
@@ -781,7 +769,88 @@
                     </div>
                     
                     <!-- Import and Export Buttons -->
-                    <div class="import-export-buttons">
+                    
+                </div>
+            </div>
+
+            <!-- Asset Summary Dashboard -->
+            <div class="assets-summary">
+                <div class="summary-row">
+                    <div class="summary-card-assets insurance-summary">
+                        <h4>🛡️ Insurance</h4>
+                        <div class="metric">
+                            <span class="label">Total Policies</span>
+                            <span class="value" id="summaryTotalPolicies">0</span>
+                        </div>
+                        <div class="metric">
+                            <span class="label">Annual Premium</span>
+                            <span class="value" id="summaryTotalPremium">Rs. 0</span>
+                        </div>
+                    </div>
+                    
+                    <div class="summary-card-assets vehicle-summary">
+                        <h4>🚗 Vehicles</h4>
+                        <div class="metric">
+                            <span class="label">Total Vehicles</span>
+                            <span class="value" id="totalVehicles">0</span>
+                        </div>
+                        <div class="metric">
+                            <span class="label">Active Vehicles</span>
+                            <span class="value" id="activeVehicles">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Module Tabs -->
+            <div class="module-tabs">
+                <button class="module-tab active" data-module="insurance">🛡️ Insurance</button>
+                <button class="module-tab" data-module="vehicles">🚗 Vehicles</button>
+            </div>
+
+            <!-- Insurance Module -->
+            <div id="insuranceModule" class="asset-module active">
+                <div class="insurance-stats">
+                    <div class="stat-card">
+                        <span class="stat-label">Total Policies</span>
+                        <span class="stat-value" id="totalPolicies">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Active Policies</span>
+                        <span class="stat-value" id="activePolicies">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Annual Premium</span>
+                        <span class="stat-value" id="totalPremium">Rs. 0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Expiring Soon</span>
+                        <span class="stat-value" id="expiringSoon">0</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-label">Expired</span>
+                        <span class="stat-value" id="expiredPolicies">0</span>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="life">Life</button>
+                    <button class="filter-btn" data-filter="health">Health</button>
+                    <button class="filter-btn" data-filter="vehicle">Vehicle</button>
+                    <button class="filter-btn" data-filter="property">Property</button>
+                </div>
+
+                <div class="insurance-list" id="insuranceList"></div>
+            </div>
+
+            <!-- Vehicles Module -->
+            <div id="vehiclesModule" class="asset-module">
+                <div class="vehicle-grid" id="vehicleGrid"></div>
+            </div>
+                    <div class="data-transfer" aria-label="Import and export">
+                <h3>Import &amp; export</h3>
+                <div class="import-export-buttons">
                         <!-- Export Dropdown -->
                         <div class="dropdown-container">
                             <button class="btn-export" id="assetsExportBtn">
@@ -849,83 +918,6 @@
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <!-- Asset Summary Dashboard -->
-            <div class="assets-summary">
-                <div class="summary-row">
-                    <div class="summary-card-assets insurance-summary">
-                        <h4>🛡️ Insurance</h4>
-                        <div class="metric">
-                            <span class="label">Total Policies</span>
-                            <span class="value" id="totalPolicies">0</span>
-                        </div>
-                        <div class="metric">
-                            <span class="label">Annual Premium</span>
-                            <span class="value" id="totalPremium">Rs. 0</span>
-                        </div>
-                    </div>
-                    
-                    <div class="summary-card-assets vehicle-summary">
-                        <h4>🚗 Vehicles</h4>
-                        <div class="metric">
-                            <span class="label">Total Vehicles</span>
-                            <span class="value" id="totalVehicles">0</span>
-                        </div>
-                        <div class="metric">
-                            <span class="label">Active Vehicles</span>
-                            <span class="value" id="activeVehicles">0</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Module Tabs -->
-            <div class="module-tabs">
-                <button class="module-tab active" data-module="insurance">🛡️ Insurance</button>
-                <button class="module-tab" data-module="vehicles">🚗 Vehicles</button>
-            </div>
-
-            <!-- Insurance Module -->
-            <div id="insuranceModule" class="asset-module active">
-                <div class="insurance-stats">
-                    <div class="stat-card">
-                        <span class="stat-label">Total Policies</span>
-                        <span class="stat-value" id="totalPolicies">0</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Active Policies</span>
-                        <span class="stat-value" id="activePolicies">0</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Annual Premium</span>
-                        <span class="stat-value" id="totalPremium">Rs. 0</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Expiring Soon</span>
-                        <span class="stat-value" id="expiringSoon">0</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-label">Expired</span>
-                        <span class="stat-value" id="expiredPolicies">0</span>
-                    </div>
-                </div>
-
-                <div class="filter-section">
-                    <button class="filter-btn active" data-filter="all">All</button>
-                    <button class="filter-btn" data-filter="life">Life</button>
-                    <button class="filter-btn" data-filter="health">Health</button>
-                    <button class="filter-btn" data-filter="vehicle">Vehicle</button>
-                    <button class="filter-btn" data-filter="property">Property</button>
-                </div>
-
-                <div class="insurance-list" id="insuranceList"></div>
-            </div>
-
-            <!-- Vehicles Module -->
-            <div id="vehiclesModule" class="asset-module">
-                <div class="vehicle-grid" id="vehicleGrid"></div>
             </div>
         </section>
 
@@ -939,7 +931,19 @@
                     <button class="btn-primary" id="addNoteBtn">+ Add Note</button>
                     
                     <!-- Import and Export Buttons -->
-                    <div class="import-export-buttons">
+                    
+                </div>
+            </div>
+
+            <div class="upcoming-reminders" id="upcomingReminders">
+                <h3>🔔 Upcoming Reminders</h3>
+                <div id="remindersList"></div>
+            </div>
+
+            <div class="notes-list" id="notesList"></div>
+                    <div class="data-transfer" aria-label="Import and export">
+                <h3>Import &amp; export</h3>
+                <div class="import-export-buttons">
                         <!-- Export Dropdown -->
                         <div class="dropdown-container">
                             <button class="btn-export" id="notesExportBtn">
@@ -972,15 +976,7 @@
                             </div>
                         </div>
                     </div>
-                </div>
             </div>
-
-            <div class="upcoming-reminders" id="upcomingReminders">
-                <h3>🔔 Upcoming Reminders</h3>
-                <div id="remindersList"></div>
-            </div>
-
-            <div class="notes-list" id="notesList"></div>
         </section>
 
         <!-- Medicine Tracker View -->
@@ -994,48 +990,7 @@
                     </div>
                     
                     <!-- Import and Export Buttons -->
-                    <div class="import-export-buttons">
-                        <!-- Export Dropdown -->
-                        <div class="dropdown-container">
-                            <button class="btn-export" id="medicineExportBtn">
-                                📤 Export
-                            </button>
-                            <div class="dropdown-menu" id="medicineExportMenu">
-                                <div class="dropdown-section">
-                                    <h5>💊 Medicine Data</h5>
-                                    <button class="dropdown-item" onclick="exportMedicineData('medicines')">
-                                        📄 Export Medicines as JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportMedicineData('medicines', 'excel')">
-                                        📊 Export Medicines as Excel
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportMedicineData('family')">
-                                        👨‍👩‍👧‍👦 Export Family Members as JSON
-                                    </button>
-                                    <button class="dropdown-item" onclick="exportMedicineData('complete')">
-                                        📦 Export Complete Medicine Data
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Import Dropdown -->
-                        <div class="dropdown-container">
-                            <button class="btn-import" id="medicineImportBtn">
-                                📥 Import
-                            </button>
-                            <div class="dropdown-menu" id="medicineImportMenu">
-                                <button class="dropdown-item" onclick="document.getElementById('medicineImportFile').click()">
-                                    📄 Import Medicines from JSON
-                                </button>
-                                <button class="dropdown-item" onclick="document.getElementById('medicineImportExcel').click()">
-                                    📊 Import Medicines from Excel
-                                </button>
-                                <input type="file" id="medicineImportFile" accept=".json" style="display: none;" onchange="importMedicineData('json', this)">
-                                <input type="file" id="medicineImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importMedicineData('excel', this)">
-                            </div>
-                        </div>
-                    </div>
+                    
                 </div>
             </div>
 
@@ -1099,6 +1054,86 @@
             <!-- Prescriptions Module -->
             <div id="prescriptionsModule" class="medicine-module">
                 <div class="prescriptions-list" id="prescriptionsList"></div>
+            </div>
+                    <div class="data-transfer" aria-label="Import and export">
+                <h3>Import &amp; export</h3>
+                <div class="import-export-buttons">
+                        <!-- Export Dropdown -->
+                        <div class="dropdown-container">
+                            <button class="btn-export" id="medicineExportBtn">
+                                📤 Export
+                            </button>
+                            <div class="dropdown-menu" id="medicineExportMenu">
+                                <div class="dropdown-section">
+                                    <h5>💊 Medicine Data</h5>
+                                    <button class="dropdown-item" onclick="exportMedicineData('medicines')">
+                                        📄 Export Medicines as JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportMedicineData('medicines', 'excel')">
+                                        📊 Export Medicines as Excel
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportMedicineData('family')">
+                                        👨‍👩‍👧‍👦 Export Family Members as JSON
+                                    </button>
+                                    <button class="dropdown-item" onclick="exportMedicineData('complete')">
+                                        📦 Export Complete Medicine Data
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Import Dropdown -->
+                        <div class="dropdown-container">
+                            <button class="btn-import" id="medicineImportBtn">
+                                📥 Import
+                            </button>
+                            <div class="dropdown-menu" id="medicineImportMenu">
+                                <button class="dropdown-item" onclick="document.getElementById('medicineImportFile').click()">
+                                    📄 Import Medicines from JSON
+                                </button>
+                                <button class="dropdown-item" onclick="document.getElementById('medicineImportExcel').click()">
+                                    📊 Import Medicines from Excel
+                                </button>
+                                <input type="file" id="medicineImportFile" accept=".json" style="display: none;" onchange="importMedicineData('json', this)">
+                                <input type="file" id="medicineImportExcel" accept=".xlsx,.xls" style="display: none;" onchange="importMedicineData('excel', this)">
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </section>
+
+        <!-- Date converter and age calculator -->
+        <section id="dateToolsView" class="view" aria-labelledby="dateToolsHeading">
+            <div class="date-tools">
+                <header class="date-tools-header">
+                    <span class="date-tools-kicker">DATE TOOLS</span>
+                    <h2 id="dateToolsHeading">Dates made simple</h2>
+                    <p>Convert between calendars and calculate age, all in one place.</p>
+                </header>
+                <div class="date-tools-content">
+                    <p class="date-tools-note">BS 2000–2199 · Future dates include projections and are estimates.</p>
+                    <div class="date-tool-grid">
+                    <section class="date-tool-section" aria-labelledby="converter-heading">
+                        <h3 id="converter-heading">BS / AD converter</h3>
+                        <p>Enter a date in either calendar, then choose a direction.</p>
+                        <div class="form-row">
+                            <div class="form-group"><label for="toolBsDate">BS date</label><input id="toolBsDate" type="text" placeholder="YYYY/MM/DD" autocomplete="off"></div>
+                            <div class="form-group"><label for="toolAdDate">AD date</label><input id="toolAdDate" type="date" placeholder="YYYY-MM-DD" autocomplete="off"></div>
+                        </div>
+                        <div class="date-tool-actions"><button type="button" id="toolBsToAd">BS → AD</button><button type="button" id="toolAdToBs">AD → BS</button></div>
+                    </section>
+                    <section class="date-tool-section" aria-labelledby="age-heading">
+                        <h3 id="age-heading">Age calculator</h3>
+                        <p>Calculate age between two BS dates.</p>
+                        <div class="form-row">
+                            <div class="form-group"><label for="ageBirthDate">Birth date (BS)</label><input id="ageBirthDate" type="text" placeholder="YYYY/MM/DD" autocomplete="off"></div>
+                            <div class="form-group"><label for="ageAsOfDate">Age as of (BS)</label><input id="ageAsOfDate" type="text" placeholder="YYYY/MM/DD" autocomplete="off"></div>
+                        </div>
+                        <div class="date-tool-actions"><button type="button" id="calculateAge">Calculate age</button></div>
+                    </section>
+                    </div>
+                    <p id="dateToolResult" role="status" aria-live="polite"></p>
+                </div>
             </div>
         </section>
 
@@ -1261,6 +1296,22 @@
                             </div>
                     </div>
                     
+                    <section class="drive-backup" aria-labelledby="driveBackupHeading">
+                        <h4 id="driveBackupHeading">☁️ Google Drive backup</h4>
+                        <p>Create dated JSON snapshots in Google Drive’s private app data. They contain sensitive financial and personal data; Google can store them unencrypted by this app. Restore replaces existing data instead of adding duplicates. This includes the separate SMS parser database when present; restoring a snapshot without it clears existing SMS parser data. The main and SMS databases restore separately, so a failure can leave a partial restore. Close other app tabs before backing up or restoring.</p>
+                        <p>Requires Google Drive API enabled, an OAuth web client ID configured for this website’s exact HTTPS origin, and a Google account allowed by that project’s consent screen. Google sign-in may not work in the Android WebView; use the hosted website in a supported browser. <a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console</a> · <a href="https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid" target="_blank" rel="noopener noreferrer">Setup instructions</a></p>
+                        <label for="driveClientId">Google OAuth web client ID</label>
+                        <input type="text" id="driveClientId" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com">
+                        <div class="drive-actions">
+                            <button type="button" id="driveConnectBtn" class="btn-secondary">Connect Google Drive</button>
+                            <button type="button" id="driveBackupBtn" class="btn-primary" disabled>Back up to Google Drive</button>
+                            <button type="button" id="driveListBtn" class="btn-secondary" disabled>Find Drive backups</button>
+                            <button type="button" id="driveDisconnectBtn" class="btn-secondary" disabled>Disconnect</button>
+                        </div>
+                        <p id="driveBackupStatus" role="status" aria-live="polite">Not connected. No data is sent until you connect and choose an action.</p>
+                        <div id="driveBackupList" aria-label="Google Drive backups"></div>
+                    </section>
+
                     <!-- Data Operations -->
                     <div class="data-operations">
                         <h4>⚙️ Data Operations</h4>
@@ -1290,7 +1341,7 @@
 
     <!-- Floating Action Button -->
     <div class="fab" id="fab">
-        <button class="fab-button">+</button>
+        <button type="button" class="fab-button" aria-label="Quick add" aria-controls="fabMenu" aria-expanded="false">+</button>
         <div class="fab-menu" id="fabMenu">
             <button class="fab-item" data-action="income">💵 Income</button>
             <button class="fab-item" data-action="expense">💸 Expense</button>
@@ -1345,6 +1396,7 @@
     <script src="nepali-date-picker.js"></script>
     <script src="date-tools.js"></script>
     <script src="calendar-sync.js"></script>
+    <script src="google-drive-backup.js"></script>
     <script src="app.js"></script>
     <script src="notification.js"></script>
     

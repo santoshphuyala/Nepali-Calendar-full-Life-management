@@ -152,6 +152,10 @@ async function renderInsuranceStats() {
         if (activePoliciesElement) activePoliciesElement.textContent = activePolicies.length;
         if (totalPremiumElement) totalPremiumElement.textContent = `Rs. ${annualPremium.toLocaleString()}`;
         if (expiringSoonElement) expiringSoonElement.textContent = expiringSoon.length;
+        const summaryPolicies = safeGetElementById('summaryTotalPolicies');
+        const summaryPremium = safeGetElementById('summaryTotalPremium');
+        if (summaryPolicies) summaryPolicies.textContent = allPolicies.length;
+        if (summaryPremium) summaryPremium.textContent = `Rs. ${annualPremium.toLocaleString()}`;
         
     } catch (error) {
         console.error('Error in renderInsuranceStats:', error);
