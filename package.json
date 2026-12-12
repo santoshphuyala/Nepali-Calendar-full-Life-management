@@ -1,0 +1,22 @@
+{
+  "name": "nepali-calendar-life-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline Nepali calendar and life manager",
+  "scripts": {
+    "test": "node tests/calendar.test.js && node tests/calendar-sync.test.js && node tests/sync-persistence.test.js && node tests/security.test.js && node tests/sms-retry.test.js && node tests/vendor.test.js",
+    "build:web": "node scripts/build-web.js",
+    "android:sync": "npm run build:web && cap sync android",
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "@e965/xlsx": "0.20.3",
+    "chart.js": "4.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11",
+    "fake-indexeddb": "^6.2.4"
+  }
+}

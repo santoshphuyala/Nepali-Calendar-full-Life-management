@@ -37,9 +37,9 @@ async function syncCalendarYear(year, fetcher = fetch) {
     await waitForDB();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30000);
-    let responses;
+    let months;
     try {
-        responses = await Promise.all(Array.from({length: 12}, async (_, i) => {
+        const responses = await Promise.all(Array.from({length: 12}, async (_, i) => {
             const path = `${year}/${i + 1}.json`;
             try {
                 const response = await fetcher(`${CALENDAR_SOURCE_URL}/${path}`, {cache: 'no-store', signal: controller.signal});
@@ -48,11 +48,11 @@ async function syncCalendarYear(year, fetcher = fetch) {
             // GitHub's content API is a fallback when the raw host is blocked.
             return fetcher(`${CALENDAR_API_URL}/${path}`, {cache: 'no-store', signal: controller.signal, headers: {Accept: 'application/vnd.github.raw+json'}});
         }));
+        months = await Promise.all(responses.map((response, i) => {
+            if (!response.ok) throw new Error(`Could not download BS ${year}, month ${i + 1} (HTTP ${response.status}). Existing data was kept.`);
+            return response.json();
+        }));
     } finally { clearTimeout(timeout); }
-    const months = await Promise.all(responses.map((response, i) => {
-        if (!response.ok) throw new Error(`Could not download BS ${year}, month ${i + 1} (HTTP ${response.status}). Existing data was kept.`);
-        return response.json();
-    }));
     const records = normalizeSourceYear(year, months);
     const syncedAt = new Date().toISOString();
     const metadata = {bsYear: year, syncedAt, days: records.length, tithiDays: records.filter(r => r.tithi).length, festivalDays: records.filter(r => r.festival).length};
@@ -60,10 +60,24 @@ async function syncCalendarYear(year, fetcher = fetch) {
     await new Promise((resolve, reject) => {
         const tx = db.transaction(['calendarSourceDays', 'calendarSourceSync'], 'readwrite');
         const store = tx.objectStore('calendarSourceDays');
-        records.forEach(record => store.put(record));
-        tx.objectStore('calendarSourceSync').put(metadata);
+        let failure;
+        const existing = store.index('bsYear').getAll(year);
+        existing.onsuccess = () => {
+            const oldDays = new Map(existing.result.map(day => [day.date_bs, day]));
+            // A partially published update must not silently erase previously saved details.
+            if (records.some(day => {
+                const old = oldDays.get(day.date_bs);
+                return old && ((old.tithi && !day.tithi) || (old.festival && !day.festival));
+            })) {
+                failure = new Error('The source update is missing previously saved tithi or festival text. Existing data was kept.');
+                tx.abort();
+                return;
+            }
+            records.forEach(record => store.put(record));
+            tx.objectStore('calendarSourceSync').put(metadata);
+        };
         tx.oncomplete = resolve;
-        tx.onabort = tx.onerror = () => reject(tx.error || new Error('Could not save calendar data. Existing data was kept.'));
+        tx.onabort = tx.onerror = () => reject(failure || tx.error || new Error('Could not save calendar data. Existing data was kept.'));
     });
     return metadata;
 }
@@ -105,12 +119,15 @@ function initCalendarSync() {
         try {
             const result = await syncCalendarYear(year);
             if (Number(input.value) === year) status.textContent = `BS ${year} saved offline: ${result.tithiDays} days with tithi and ${result.festivalDays} with festival text${result.tithiDays < result.days ? ' (some tithi data is missing at the source)' : ''}.`;
-            if (typeof renderCalendar === 'function') renderCalendar();
-            if (typeof currentCalendarView !== 'undefined') {
-                if (currentCalendarView === 'year') await renderYearView();
-                if (currentCalendarView === 'day') await renderDayView();
-                if (currentCalendarView === 'week') await renderWeekView();
-            }
+            // Saving has already succeeded; a rendering problem must not be reported as a sync failure.
+            try {
+                if (typeof renderCalendar === 'function') renderCalendar();
+                if (typeof currentCalendarView !== 'undefined') {
+                    if (currentCalendarView === 'year') await renderYearView();
+                    if (currentCalendarView === 'day') await renderDayView();
+                    if (currentCalendarView === 'week') await renderWeekView();
+                }
+            } catch (renderError) { console.error('Calendar refresh failed after sync:', renderError); }
         } catch (error) {
             status.textContent = `Sync failed: ${error.message}. Check your connection or try again later.`;
         } finally { button.disabled = false; }
