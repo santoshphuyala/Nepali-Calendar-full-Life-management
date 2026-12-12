@@ -315,3 +315,21 @@ For support, suggestions, or contributions:
 In **Settings**, find **Sync tithi, festivals & holiday flags**, enter a BS year (the current BS year is selected by default), and choose **Sync year** while online. The app downloads all twelve months from [S4NKALP/nepali-calendar-api](https://github.com/S4NKALP/nepali-calendar-api) and saves the validated data in this browser's IndexedDB for offline use. A later sync replaces only that year's source data; personal holidays are kept separately. Failed, incomplete, or unpublished downloads leave existing data intact. An orange outline is a source holiday flag; select a date for its tithi, festival text and flag.
 
 The source is a daily-updated copy of nepalicalendar.rat32.com, **not an official Government of Nepal publication**. Its flags include Saturdays and may include local observances, and festival text may be shortened by the source. Always confirm public holidays against the Nepal Gazette / Ministry of Home Affairs notice before using them for payroll, filings or deadlines. Local-only observances are festival text, not declarations of nationwide holidays. Re-sync a future year such as BS 2084 after the source publishes its tithi and festival data; empty date grids alone are not treated as published data. Sync requires network access to GitHub's raw content host or, as a fallback, its content API (which is rate limited).
+
+## Android (Capacitor)
+
+The Android app packages the web UI and its chart/spreadsheet libraries locally. Sync still requires internet; synced calendar data is available offline afterward. Android WebView storage is separate from the website's browser storage: existing browser data does not automatically transfer to the APK. Review import/export and back up important data before switching devices.
+
+To build a **debug APK**, install Node.js 22, Java 21, Android SDK Platform 35 and Android build tools (Android Studio can install the SDK). Set `JAVA_HOME` and `ANDROID_HOME`, then run:
+
+```sh
+npm ci
+npm test
+npm run android:apk
+```
+
+The output is `android/app/build/outputs/apk/debug/app-debug.apk`. A debug APK is for testing and is not signed for Play Store distribution. For a release, configure your own securely stored signing key and build a signed release. The manually triggered **Build Android debug APK** GitHub Actions workflow can also build and upload a debug APK after these changes are pushed to a branch; select that branch when running the workflow.
+
+Native Android notifications, background reminders, file import/export, and Android back-button behavior should be tested on an actual device before release; the existing web notification and file APIs are not a guarantee of Android background functionality.
+
+The bundled spreadsheet library is SheetJS 0.20.3 from the community-maintained `@e965/xlsx` npm republisher; it replaces the older 0.18.5 CDN copy, which has published security advisories. Check library provenance and keep dependencies current before a production release. The Capacitor CLI's development-only `tar` dependency currently reports a high-severity npm audit advisory; only use trusted archives and build environments.

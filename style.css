@@ -6956,3 +6956,27 @@ html body .date-tools.date-tools #dateToolResult:empty { display: none; }
 .week-day-header.source-holiday { box-shadow: inset 0 0 0 2px #bd6d26; }
 .calendar-cell:is(.holiday, .saturday) .source-tithi,
 .calendar-cell:is(.holiday, .saturday) .source-festival { color: #273447; }
+
+/* Small-screen polish, including safe areas in Android's WebView. */
+@media (max-width: 768px) {
+    .app-header { padding-top: max(1rem, env(safe-area-inset-top)); }
+    .main-container { width: 100%; max-width: 100%; padding: 0.75rem; padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+    .view, .settings-container, .calendar-view-container { min-width: 0; max-width: 100%; }
+    .calendar-controls { gap: 0.5rem; }
+    .date-selector { min-width: 0; gap: 0.4rem; }
+    .date-selector select { min-width: 0; max-width: 100%; padding: 0.6rem 0.35rem; }
+    .calendar-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding: 0.4rem; }
+    .day-header { min-width: 0; padding: 0.6rem 0; font-size: clamp(0.58rem, 2.5vw, 0.8rem); letter-spacing: 0; }
+    .calendar-cell { min-width: 0; padding: 0.25rem 0.15rem; overflow: hidden; }
+    .source-tithi, .source-festival { overflow-wrap: anywhere; }
+    .source-tithi { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .week-grid { grid-template-columns: 48px repeat(7, minmax(0, 1fr)); }
+    .week-time-slot, .week-day-header, .week-cell { min-width: 0; padding: 0.35rem 0.1rem; overflow-wrap: anywhere; }
+    .week-day-header .date-number { font-size: 1.1rem; }
+    .week-day-header .day-name, .week-event { font-size: 0.65rem; }
+    .week-event { padding: 0.2rem; }
+    .calendar-sync { padding: 1rem; }
+    .calendar-sync-controls button { min-height: 44px; }
+    .modal-content, .drawer-content { max-width: 100%; }
+}
+.week-day-header .source-tithi, .week-day-header .source-festival { color: #fff; }

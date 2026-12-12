@@ -1,0 +1,6 @@
+{
+  "appId": "com.santoshphuyala.nepalicalendar",
+  "appName": "Nepali Calendar",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}

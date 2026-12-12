@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Complete Nepali Calendar with Finance, Insurance, Vehicle, Subscription Management">
     <meta name="theme-color" content="#4A90E2">
     <title>Nepali Calendar 2000–2199 - Complete Manager</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.11">
+    <link rel="stylesheet" href="style.css?v=2.12">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='80'>📅</text></svg>">
 </head>
 <body>
@@ -1318,8 +1318,8 @@
     </div>
 
         <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="vendor/chart.umd.min.js"></script>
+    <script src="vendor/xlsx.full.min.js"></script>
     <script src="conversion.js"></script>
     <script src="db.js"></script>
     <script src="utils.js"></script>
@@ -1347,7 +1347,7 @@
     <!-- Service Worker Registration -->
     <script>
         // Only register service worker if running on http/https (not file://)
-        if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+        if ('serviceWorker' in navigator && window.location.protocol !== 'file:' && !(window.Capacitor && window.Capacitor.isNativePlatform())) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('service-worker.js')
                     .then(reg => {
