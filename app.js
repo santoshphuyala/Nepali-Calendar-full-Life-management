@@ -1389,6 +1389,10 @@ function initializeEventListeners() {
     // Note: exportTrackerBtn replaced with import-export dropdown
     if (trackerFilter) trackerFilter.addEventListener('change', renderTrackerList);
     if (currencyFilter) currencyFilter.addEventListener('change', renderTrackerList);
+    const trackerMonthDate = document.getElementById('trackerMonthDate');
+    if (trackerMonthDate) trackerMonthDate.addEventListener('change', renderTrackerList);
+    const clearTrackerMonth = document.getElementById('clearTrackerMonth');
+    if (clearTrackerMonth && trackerMonthDate) clearTrackerMonth.addEventListener('click', () => { trackerMonthDate.value = ''; trackerMonthDate.dispatchEvent(new Event('change', {bubbles:true})); renderTrackerList(); });
 
     // Budget - with safe check
     const addBudgetBtn = document.getElementById('addBudgetBtn');
@@ -3888,28 +3892,18 @@ async function convertSMSTransactionToTracker(smsTransaction) {
 
 // Helper function to convert date to BS format
 function convertToBSDate(isoDate) {
-    try {
-        const date = new Date(isoDate);
-        
-        // Check if adToBs function is available
-        if (typeof adToBs === 'function') {
-            const bsDate = adToBs(date.getFullYear(), date.getMonth() + 1, date.getDate());
-            return `${bsDate.year}/${String(bsDate.month).padStart(2, '0')}/${String(bsDate.day).padStart(2, '0')}`;
-        } else {
-            // Fallback: Simple conversion
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return `${year}/${month}/${day}`;
-        }
-    } catch (error) {
-        // Fallback to today's date
-        const today = new Date();
-        const year = today.getFullYear();
-        const month = String(today.getMonth() + 1).padStart(2, '0');
-        const day = String(today.getDate()).padStart(2, '0');
-        return `${year}/${month}/${day}`;
+    // ISO date-only strings must not be interpreted as UTC midnight and shifted
+    // to the previous day in time zones west of UTC.
+    const match = typeof isoDate === 'string' && isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    let year, month, day;
+    if (match) { [, year, month, day] = match.map(Number); }
+    else {
+        const date = isoDate instanceof Date ? isoDate : new Date(isoDate);
+        if (!isoDate || Number.isNaN(date.getTime())) throw new Error('SMS transaction has an invalid AD date');
+        year = date.getFullYear(); month = date.getMonth() + 1; day = date.getDate();
     }
+    const bs = adToBs(+year, +month, +day);
+    return formatBsDate(bs.year, bs.month, bs.day);
 }
 
 // Helper function to map bank transaction to category
@@ -4130,6 +4124,13 @@ async function renderTrackerList() {
     }
     if (filter === 'all' || filter === 'expense') {
         items = items.concat(allExpenses.map(item => ({ ...item, type: 'expense' })));
+    }
+
+    const monthDate = document.getElementById('trackerMonthDate')?.value || '';
+    if (monthDate) {
+        const parts = monthDate.split('/');
+        const month = parts.length === 3 ? `${parts[0]}/${String(Number(parts[1])).padStart(2, '0')}` : '';
+        items = items.filter(item => (item.date_bs || '').startsWith(month + '/'));
     }
 
     // Filter by currency
@@ -4374,10 +4375,6 @@ function showHolidayForm(holiday = null) {
                 <input type="text" id="holidayDateBs" value="${escapeHtml(holiday ? holiday.date_bs : '')}" required>
             </div>
             <div class="form-group">
-                <label>Date (AD)</label>
-                <input type="date" id="holidayDateAd" value="${escapeHtml(holiday ? holiday.date_ad : '')}" required>
-            </div>
-            <div class="form-group">
                 <label>Holiday Name</label>
                 <input type="text" id="holidayName" value="${escapeHtml(holiday ? holiday.name : '')}" required>
             </div>
@@ -4403,12 +4400,17 @@ function showHolidayForm(holiday = null) {
 
         const data = {
             date_bs: document.getElementById('holidayDateBs').value,
-            date_ad: document.getElementById('holidayDateAd').value,
+            date_ad: '',
             name: document.getElementById('holidayName').value,
             type: document.getElementById('holidayType').value
         };
 
         try {
+            const match = data.date_bs.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+            if (!match || !isValidBsDate(+match[1], +match[2], +match[3])) throw new Error('Enter a valid BS date.');
+            const ad = bsToAd(+match[1], +match[2], +match[3]);
+            data.date_bs = formatBsDate(+match[1], +match[2], +match[3]);
+            data.date_ad = formatAdDate(ad.year, ad.month, ad.day);
             if (holiday) {
                 data.id = holiday.id;
                 await holidayDB.update(data);
@@ -4422,7 +4424,7 @@ function showHolidayForm(holiday = null) {
             alert('Holiday saved!');
         } catch (error) {
             console.error('Error saving holiday:', error);
-            alert('Error saving holiday.');
+            alert('Error saving holiday: ' + error.message);
         }
     });
 }

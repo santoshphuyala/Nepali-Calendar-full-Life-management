@@ -36,7 +36,7 @@ function downloadFile(content, filename, type = 'application/json') {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 // ─── Utility: normalize any import payload ───────────────────────────────────
@@ -78,7 +78,31 @@ function getDbMap() {
         familyMembers:   window.enhancedFamilyMembersDB,
         prescriptions:   window.enhancedPrescriptionsDB,
         dosageSchedule:  window.enhancedDosageScheduleDB,
+        paymentHistory:  window.enhancedPaymentHistoryDB,
     };
+}
+
+// Import buttons are scoped: never write unrelated stores from a selected module.
+const IMPORT_SCOPES = {
+    budget:['budgets'], bills:['bills'], goals:['goals'], shopping:['shopping'], notes:['notes'],
+    holidays:['holidays'], events:['notes'], insurance:['insurance'],
+    subscription:['subscriptions'], subscriptions:['subscriptions'],
+    vehicle:['vehicles','vehicleServices'], vehicles:['vehicles','vehicleServices'],
+    custom:['customTypes','customItems'],
+    calendar:['notes','holidays'],
+    finance:['income','expenses','recurring','budgets'],
+    income:['income'], expenses:['expenses'], recurring:['recurring'],
+    financial:['bills','goals','subscriptions','shopping','customTypes','customItems'],
+    assets:['insurance','vehicles','vehicleServices','subscriptions'],
+    medicine:['medicines','familyMembers','prescriptions','dosageSchedule']
+};
+function validateImportScope(data, module) {
+    if (module === 'all') return;
+    const allowed = IMPORT_SCOPES[module];
+    if (!allowed) throw new Error(`Unknown import scope: ${module}`);
+    const sources = normalizeSources(data);
+    const unexpected = Object.keys(sources).filter(name => Array.isArray(sources[name]) && sources[name].length && !allowed.includes(name));
+    if (unexpected.length) throw new Error(`File contains data outside the selected import (${unexpected.join(', ')}). Choose the matching import option.`);
 }
 
 // ─── Refresh all views that may be affected by an import ─────────────────────
@@ -315,7 +339,7 @@ class ImportExportManager {
                     modal.remove();
                     const prog = document.querySelector('.import-progress');
                     if (prog) prog.remove();
-                    showNotification('❌ Import failed or rolled back: ' + err.message, 'error');
+                    showNotification('❌ Import incomplete: ' + err.message, 'error');
                     resolve(false); 
                 }
             };
@@ -383,79 +407,58 @@ class ImportExportManager {
     async _performImport(module, strategy) {
         const dbMap = getDbMap();
         const sources = this._normalizeSources(this.importPreview);
-
-        let totalItems = Object.values(sources).reduce((acc, items) => acc + (Array.isArray(items) ? items.length : 0), 0);
-        if (totalItems === 0) throw new Error('No importable data found in file.');
-
-        // ── Auto-Backup (Rollback mechanism) ──
-        const backupData = {};
-        try {
-            for (const dataType of Object.keys(sources)) {
-                if (dbMap[dataType]) backupData[dataType] = await dbMap[dataType].getAll();
-            }
-        } catch (e) { console.warn("Could not create pre-import backup. Continuing carefully."); }
-
-        let processed = 0, imported = 0, skipped = 0, failed = 0;
-        const fill = document.querySelector('.progress-bar-fill');
-        const txt  = document.querySelector('.progress-text');
-
-        try {
-            for (const [dataType, rawItems] of Object.entries(sources)) {
-                if (!Array.isArray(rawItems) || rawItems.length === 0) continue;
-                const db = dbMap[dataType];
-                if (!db) { processed += rawItems.length; continue; }
-
-                const existingItems = await db.getAll();
-                const keyFn = this._getBusinessKeyFn(dataType);
-                const existingMap = new Map();
-                existingItems.forEach(item => existingMap.set(keyFn(item), item));
-
-                const CHUNK_SIZE = 50; 
-                for (let i = 0; i < rawItems.length; i += CHUNK_SIZE) {
-                    const chunk = rawItems.slice(i, i + CHUNK_SIZE);
-                    await Promise.all(chunk.map(async (rawItem) => {
-                        try {
-                            const cleanItem = this._sanitizeItem(rawItem);
-                            const { id: _oldId, ...itemNoId } = cleanItem || {};
-                            const bKey = keyFn(itemNoId);
-                            const existing = existingMap.get(bKey); 
-
-                            if (existing) {
-                                if (strategy === 'skip') { skipped++; }
-                                else if (strategy === 'update') { await db.update({ ...itemNoId, id: existing.id }); imported++; }
-                                else {
-                                    const merged = { ...existing };
-                                    for (const [k, v] of Object.entries(itemNoId)) {
-                                        if (typeof v === 'string' && typeof existing[k] === 'string' && v !== existing[k] && v.trim() !== '') merged[k] = existing[k] + ' | ' + v;
-                                        else if (v !== undefined) merged[k] = v;
-                                    }
-                                    await db.update({ ...merged, id: existing.id });
-                                    imported++;
-                                }
-                            } else {
-                                await db.add(itemNoId);
-                                imported++;
-                            }
-                        } catch (err) { failed++; }
-                    }));
-
-                    processed += chunk.length;
-                    if (fill) fill.style.width = `${Math.min((processed / totalItems) * 100, 100)}%`;
-                    if (txt) txt.textContent = `${processed} / ${totalItems} processed`;
-                    await new Promise(r => setTimeout(r, 0)); 
-                }
-            }
-        } catch (fatalError) {
-            if (txt) txt.innerHTML = `<span style="color: red">Error! Rolling back data...</span>`;
-            for (const [dataType, originalItems] of Object.entries(backupData)) {
-                const db = dbMap[dataType];
-                if (db) { await db.clear(); for (const item of originalItems) await db.add(item); }
-            }
-            throw new Error("Import crashed. Your previous data has been safely restored.");
+        const linkedStores = ['vehicleServices', 'customItems', 'medicines', 'prescriptions', 'dosageSchedule', 'paymentHistory'];
+        if (linkedStores.some(name => Array.isArray(sources[name]) && sources[name].length)) {
+            throw new Error('This import contains linked records and cannot safely merge their IDs. Use Restore from Backup with a complete JSON snapshot instead.');
         }
-
-        if (txt) txt.innerHTML = `<span style="color: green">Done!</span> ${imported} imported, ${skipped} duplicates skipped.`;
-        await new Promise(r => setTimeout(r, 1500)); 
+        const entries = Object.entries(sources).filter(([, items]) => Array.isArray(items) && items.length);
+        if (!entries.length) throw new Error('No importable data found in file.');
+        for (const [name, items] of entries) {
+            if (!dbMap[name]) throw new Error(`Unknown data type: ${name}. Nothing was imported.`);
+            if (items.some(item => !item || typeof item !== 'object' || Array.isArray(item))) throw new Error(`Invalid record in ${name}. Nothing was imported.`);
+        }
+        await waitForDB();
+        const names = [...new Set(entries.map(([name]) => dbMap[name].storeName))];
+        let imported = 0, skipped = 0, failure;
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(names, 'readwrite');
+            tx.oncomplete = resolve;
+            tx.onabort = tx.onerror = () => reject(failure || tx.error || new Error('Import failed; no changes were saved.'));
+            const request = req => new Promise((ok, fail) => { req.onsuccess = () => ok(req.result); req.onerror = () => fail(req.error); });
+            (async () => {
+                for (const [name, items] of entries) {
+                    const store = tx.objectStore(dbMap[name].storeName);
+                    const keyFn = this._getBusinessKeyFn(name);
+                    const existing = await request(store.getAll());
+                    const byKey = new Map(existing.map(item => [keyFn(item), item]));
+                    for (const raw of items) {
+                        // Preserve user text and nested data; output rendering escapes text.
+                        const {id: oldId, ...item} = raw;
+                        const key = keyFn(item), current = byKey.get(key);
+                        if (current && strategy === 'skip') { skipped++; continue; }
+                        let result = item;
+                        if (current) {
+                            if (strategy === 'merge') {
+                                result = {...current};
+                                for (const [k, value] of Object.entries(item)) {
+                                    if (typeof value === 'string' && typeof current[k] === 'string' && value !== current[k] && value.trim()) result[k] = current[k] + ' | ' + value;
+                                    else if (value !== undefined) result[k] = value;
+                                }
+                            }
+                            result = {...result, id: current.id};
+                            await request(store.put(result));
+                        } else {
+                            const id = await request(store.add(result));
+                            result = {...result, id};
+                        }
+                        byKey.set(key, result);
+                        imported++;
+                    }
+                }
+            })().catch(error => { failure = error; try { tx.abort(); } catch (_) {} });
+        });
+        const txt = document.querySelector('.progress-text');
+        if (txt) txt.textContent = `Done! ${imported} imported, ${skipped} duplicates skipped.`;
         const prog = document.querySelector('.import-progress');
         if (prog) prog.remove();
     }
@@ -616,7 +619,16 @@ async function importData(module, format, fileInputOrFile) {
         } else {
             data = JSON.parse(await file.text());
         }
-        await importExportManager.showImportPreview(data, module);
+        if (isFullBackup(data)) {
+            if (module !== 'all') throw new Error('Use Restore from Backup or Import All for a full snapshot.');
+            if (confirm(backupConfirmation(data))) {
+                await restoreFullBackup(data);
+                window.location.reload();
+            }
+        } else {
+            validateImportScope(data, module);
+            await importExportManager.showImportPreview(data, module);
+        }
     } catch (err) { 
         showNotification('❌ Import failed: ' + err.message, 'error'); 
     } finally { 
@@ -684,42 +696,65 @@ async function importMedicineData(format, fileInput) {
 }
 
 // ── Standard Calendar/Tracker Exports ──
-async function exportCalendarData(scope) { await exportData('calendar', 'json'); }
-async function importCalendarData(scope, fileInput) { await importModuleData('calendar', fileInput); }
-async function exportTrackerData(scope) { await exportData(scope === 'complete' ? 'finance' : scope, 'json'); }
-async function importTrackerData(scope, fileInput) { await importModuleData('finance', fileInput); }
+async function exportCalendarData(scope) {
+    try {
+        const stores = scope === 'holidays' ? ['holidays'] : scope === 'events' ? ['notes'] : ['notes','holidays'];
+        const data = {}, map = getDbMap();
+        for (const name of stores) {
+            data[name] = await map[name].getAll();
+            if (scope === 'monthly' || scope === 'yearly' || scope === 'holidays') {
+                data[name] = data[name].filter(item => {
+                    const [y, m] = String(item.date_bs || '').split(/[/-]/).map(Number);
+                    return y === currentBsYear && (scope === 'yearly' || m === currentBsMonth);
+                });
+            }
+        }
+        downloadFile(JSON.stringify({exportDate:new Date().toISOString(), version:'2.0.0', module:'calendar', scope, data}, null, 2), `calendar_${scope}.json`);
+        showNotification('✅ Calendar exported', 'success');
+    } catch (error) { showNotification('❌ Calendar export failed: ' + error.message, 'error'); }
+}
+async function importCalendarData(scope, fileInput) { await importModuleData(scope === 'holidays' || scope === 'events' ? scope : 'calendar', fileInput); }
+async function exportTrackerData(scope) {
+    if (scope !== 'monthly') return exportData(scope === 'complete' ? 'finance' : scope, 'json');
+    try {
+        const today = getCurrentNepaliDate(), month = formatBsDate(today.year, today.month, 1).slice(0, 7);
+        const map = getDbMap(), data = {};
+        for (const name of ['income','expenses']) data[name] = (await map[name].getAll()).filter(item => String(item.date_bs || '').startsWith(month + '/'));
+        downloadFile(JSON.stringify({exportDate:new Date().toISOString(), version:'2.0.0', module:'finance', scope, data}, null, 2), `tracker_${month.replace('/', '-')}.json`);
+        showNotification('✅ Current BS month exported', 'success');
+    } catch (error) { showNotification('❌ Tracker export failed: ' + error.message, 'error'); }
+}
+async function importTrackerData(scope, fileInput) { await importModuleData(scope === 'complete' ? 'finance' : scope, fileInput); }
 
 // ── Holidays CSV Importer ──
+function parseHolidayCSV(text) {
+    if (typeof XLSX === 'undefined') throw new Error('CSV library is not loaded.');
+    const workbook = XLSX.read(text.replace(/^\uFEFF/, ''), {type:'string', raw:true});
+    const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], {header:1, raw:true, defval:''});
+    if (!rows.length) throw new Error('The file is empty.');
+    if (String(rows[0][0]).trim().toLowerCase() === 'date_bs') rows.shift();
+    const holidays = rows.filter(row => row.some(value => String(value).trim())).map((row, i) => {
+        const [bsText, adText, name, type] = row.map(value => String(value).trim());
+        const match = bsText?.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+        if (!match || !isValidBsDate(+match[1], +match[2], +match[3]) || !name) throw new Error(`Invalid BS date or holiday name in CSV row ${i + 1}.`);
+        const ad = bsToAd(+match[1], +match[2], +match[3]);
+        const expectedAd = formatAdDate(ad.year, ad.month, ad.day);
+        if (adText && adText !== expectedAd) throw new Error(`AD date does not match BS date in CSV row ${i + 1}.`);
+        return {date_bs:formatBsDate(+match[1], +match[2], +match[3]), date_ad:expectedAd, name, type:type || 'other'};
+    });
+    if (!holidays.length) throw new Error('No holidays found.');
+    return holidays;
+}
 async function importHolidaysCSV(event) {
-    const file = event.target.files[0];
+    const input = event.target;
+    const file = input.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-        try {
-            const lines = e.target.result.split('\n').filter(l => l.trim());
-            const dataLines = lines[0].includes('date_bs') ? lines.slice(1) : lines;
-            let count = 0;
-            for (const line of dataLines) {
-                const [date_bs, date_ad, name, type] = line.split(',').map(s => s.trim());
-                if (date_bs && date_ad && name) {
-                    // Convert date format from hyphens to slashes for proper display
-                    const formattedDate_bs = date_bs.replace(/-/g, '/');
-                    await window.enhancedHolidayDB.add({ 
-                        date_bs: formattedDate_bs, 
-                        date_ad, 
-                        name, 
-                        type: type || 'public' 
-                    });
-                    count++;
-                }
-            }
-            showNotification(`✅ ${count} holidays imported!`, 'success');
-            if (typeof window.renderHolidayList === 'function') window.renderHolidayList();
-            if (typeof window.renderCalendar === 'function') window.renderCalendar();
-        } catch (err) { showNotification('❌ CSV import error. Please check format.', 'error'); }
-    };
-    reader.readAsText(file);
-    event.target.value = '';
+    try {
+        const text = await file.text();
+        const holidays = parseHolidayCSV(text);
+        await importExportManager.showImportPreview({data:{holidays}}, 'holidays');
+    } catch (error) { showNotification('❌ CSV import failed: ' + error.message, 'error'); }
+    finally { input.value = ''; }
 }
 
 // ── Export Transactions CSV ──
@@ -730,7 +765,11 @@ async function exportTransactions() {
         ['Type', 'Date (BS)', 'Category', 'Description', 'Amount', 'Currency'],
         ...allIncome.map(i   => ['Income',  i.date_bs, i.category, i.description, i.amount, i.currency || 'NPR']),
         ...allExpenses.map(e => ['Expense', e.date_bs, e.category, e.description, e.amount, e.currency || 'NPR']),
-    ].map(row => row.join(',')).join('\n');
+    ].map(row => row.map(value => {
+        let text = String(value ?? '');
+        if (typeof value === 'string' && /^[\t\r\n ]*[=+@-]/.test(text)) text = "'" + text;
+        return '"' + text.replace(/"/g, '""') + '"';
+    }).join(',')).join('\n');
     downloadFile(csv, 'transactions.csv', 'text/csv');
 }
 
@@ -747,7 +786,7 @@ async function collectAllData() {
 async function exportAllData(format = 'json') {
     try {
         showNotification('📤 Preparing complete export...', 'info');
-        const allData  = await collectAllData();
+        const allData = format === 'json' ? await createFullBackup() : await collectAllData();
         const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
         
         if (format === 'json') {
@@ -768,7 +807,7 @@ async function exportAllData(format = 'json') {
             }
             const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
             downloadFile(wbout, `nepali_calendar_backup_${timestamp}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-            showNotification('✅ Complete Excel backup successful', 'success');
+            showNotification('✅ Excel export complete. Use JSON for a full restorable backup.', 'success');
         } else {
             showNotification('Unsupported format', 'warning');
         }
@@ -777,10 +816,92 @@ async function exportAllData(format = 'json') {
     }
 }
 
-async function backupData() { await exportAllData('json'); }
-function restoreData() { 
-    const input = document.getElementById('overallImportJson');
-    if (input) { input.click(); } else { showNotification('❌ Import input not found', 'error'); }
+// A full JSON backup is a snapshot, not a deduplicating merge. Preserve primary
+// keys and references, and restore every included store in one transaction.
+const BACKUP_FORMAT = 'nepali-calendar-snapshot-v1';
+const BACKUP_LOCAL_KEYS = ['theme', 'defaultCurrency', 'pendingTrackerTransactions',
+    'notif_dismissed_ids', 'notif_snoozed', 'notif_inbox', 'notif_perm_asked', 'notif_last_check', 'payment_history'];
+const LEGACY_BACKUP_STORES = ['notes', 'holidays', 'income', 'expenses', 'budgets', 'bills', 'goals', 'recurring', 'insurance', 'vehicles', 'vehicleServices', 'subscriptions', 'shopping', 'customTypes', 'customItems', 'medicines', 'familyMembers', 'prescriptions', 'dosageSchedule'];
+function isFullBackup(snapshot) {
+    return !!snapshot && (snapshot.format === BACKUP_FORMAT || (snapshot.version === '2.0.0' && typeof snapshot.exportDate === 'string' && !snapshot.module && !snapshot.scope && snapshot.data && typeof snapshot.data === 'object'));
+}
+function backupConfirmation(snapshot) {
+    return snapshot.format === BACKUP_FORMAT
+        ? 'Restore this backup? This replaces the main app database and settings in this browser. The separate SMS parser database is not included. Make a fresh backup first.'
+        : 'Restore this older backup? Its included data will replace the corresponding current data. Older backups do not contain settings, payment history, or synced calendar data, which will be kept. Make a fresh backup first.';
+}
+
+async function createFullBackup() {
+    await waitForDB();
+    const names = Array.from(db.objectStoreNames);
+    const data = await new Promise((resolve, reject) => {
+        const tx = db.transaction(names, 'readonly');
+        const result = {};
+        names.forEach(name => { const req = tx.objectStore(name).getAll(); req.onsuccess = () => { result[name] = req.result; }; });
+        tx.oncomplete = () => resolve(result);
+        tx.onerror = tx.onabort = () => reject(tx.error || new Error('Could not read all stores.'));
+    });
+    const settings = {};
+    BACKUP_LOCAL_KEYS.forEach(key => { const value = localStorage.getItem(key); if (value !== null) settings[key] = value; });
+    return {format: BACKUP_FORMAT, exportDate: new Date().toISOString(), data, settings};
+}
+async function restoreFullBackup(snapshot) {
+    await waitForDB();
+    if (!isFullBackup(snapshot) || !snapshot.data || typeof snapshot.data !== 'object' || Array.isArray(snapshot.data)) throw new Error('Select a complete JSON backup.');
+    const allNames = Array.from(db.objectStoreNames);
+    const legacy = snapshot.format !== BACKUP_FORMAT;
+    const names = legacy ? LEGACY_BACKUP_STORES : allNames;
+    if (names.some(name => !allNames.includes(name) || !Array.isArray(snapshot.data[name])) || (!legacy && Object.keys(snapshot.data).length !== names.length)) throw new Error('Backup is incomplete or from an incompatible app version. No data was changed.');
+    if (!legacy && (!snapshot.settings || typeof snapshot.settings !== 'object' || Array.isArray(snapshot.settings) || Object.entries(snapshot.settings).some(([k,v]) => !BACKUP_LOCAL_KEYS.includes(k) || typeof v !== 'string'))) throw new Error('Invalid backup settings. No data was changed.');
+    if (!legacy) {
+        try { const probe = '__backup_storage_probe__'; const prev = localStorage.getItem(probe); localStorage.setItem(probe, '1'); if (prev === null) localStorage.removeItem(probe); else localStorage.setItem(probe, prev); }
+        catch (_) { throw new Error('Browser storage is unavailable. No data was changed.'); }
+    }
+    await new Promise((resolve, reject) => {
+        const tx = db.transaction(names, 'readwrite');
+        let error;
+        try {
+            names.forEach(name => {
+                const store = tx.objectStore(name);
+                store.clear();
+                snapshot.data[name].forEach(item => {
+                    if (!item || typeof item !== 'object' || Array.isArray(item) || !Object.prototype.hasOwnProperty.call(item, store.keyPath)) throw new Error(`Invalid record in ${name}.`);
+                    store.add(item);
+                });
+            });
+        } catch (e) { error = e; tx.abort(); }
+        tx.oncomplete = resolve;
+        tx.onabort = tx.onerror = () => reject(error || tx.error || new Error('Restore failed. Previous database data was kept.'));
+    });
+    // localStorage and IndexedDB cannot share a transaction. Tell the user if
+    // browser settings fail rather than falsely claiming a complete restore.
+    try { if (!legacy) BACKUP_LOCAL_KEYS.forEach(key => { if (Object.prototype.hasOwnProperty.call(snapshot.settings, key)) localStorage.setItem(key, snapshot.settings[key]); else localStorage.removeItem(key); }); }
+    catch (_) { throw new Error('Database restored, but browser settings could not all be restored.'); }
+}
+async function backupData() {
+    try {
+        const snapshot = await createFullBackup();
+        downloadFile(JSON.stringify(snapshot, null, 2), `nepali_calendar_backup_${new Date().toISOString().slice(0,10)}.json`);
+        showNotification('✅ Backup downloaded. Keep it somewhere safe.', 'success');
+    } catch (error) { showNotification('❌ Backup failed: ' + error.message, 'error'); }
+}
+function restoreData() {
+    const input = document.getElementById('backupRestoreFile');
+    if (!input) { showNotification('❌ Restore input not found', 'error'); return; }
+    input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return;
+        try {
+            const snapshot = JSON.parse(await file.text());
+            if (!isFullBackup(snapshot)) throw new Error('Select a complete JSON backup.');
+            if (!confirm(backupConfirmation(snapshot))) return;
+            await restoreFullBackup(snapshot);
+            showNotification('✅ Backup restored. Reloading…', 'success');
+            window.location.reload();
+        } catch (error) { showNotification('❌ Restore failed: ' + error.message, 'error'); }
+        finally { input.value = ''; }
+    };
+    input.click();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

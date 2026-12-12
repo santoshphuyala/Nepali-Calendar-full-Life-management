@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#4A90E2">
     <title>Nepali Calendar 2000–2199 - Complete Manager</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.12">
+    <link rel="stylesheet" href="style.css?v=2.13">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='80'>📅</text></svg>">
 </head>
 <body>
@@ -57,7 +57,7 @@
                         <p>Enter a date in either calendar, then choose a direction.</p>
                         <div class="form-row">
                             <div class="form-group"><label for="toolBsDate">BS date</label><input id="toolBsDate" type="text" placeholder="YYYY/MM/DD" autocomplete="off"></div>
-                            <div class="form-group"><label for="toolAdDate">AD date</label><input id="toolAdDate" data-no-bs-picker type="text" placeholder="YYYY-MM-DD" autocomplete="off"></div>
+                            <div class="form-group"><label for="toolAdDate">AD date</label><input id="toolAdDate" type="date" placeholder="YYYY-MM-DD" autocomplete="off"></div>
                         </div>
                         <div class="date-tool-actions"><button type="button" id="toolBsToAd">BS → AD</button><button type="button" id="toolAdToBs">AD → BS</button></div>
                     </section>
@@ -405,7 +405,9 @@
                         <option value="expense">Expense Only</option>
                         <option value="recurring">Recurring Only</option>
                     </select>
-                    <input type="month" id="trackerMonth" class="month-filter">
+                    <label for="trackerMonthDate">Filter by BS month (choose a date)</label>
+                    <input type="text" id="trackerMonthDate" class="month-filter" placeholder="YYYY/MM/DD" autocomplete="off">
+                    <button type="button" id="clearTrackerMonth">Clear month</button>
                     <select id="currencyFilter">
                         <option value="NPR">NPR (रू)</option>
                         <option value="USD">USD ($)</option>
@@ -1262,9 +1264,11 @@
                     <!-- Data Operations -->
                     <div class="data-operations">
                         <h4>⚙️ Data Operations</h4>
+                        <p>JSON backup is a local file. It includes the main app data and settings, but not the separate SMS parser database. Restore replaces current data; back up first.</p>
                         <div class="button-group">
-                            <button class="btn-secondary" id="backupDataBtn">☁️ Backup to Cloud</button>
+                            <button class="btn-secondary" id="backupDataBtn">💾 Download JSON Backup</button>
                             <button class="btn-secondary" id="restoreDataBtn">🔄 Restore from Backup</button>
+                            <input type="file" id="backupRestoreFile" accept=".json,application/json" hidden>
                             <button class="btn-danger" id="clearDataBtn">🗑️ Clear All Data</button>
                         </div>
                     </div>
