@@ -7,7 +7,7 @@
  */
 
 const DB_NAME = 'NepaliCalendarDB';
-const DB_VERSION = 6; // v6: added paymentHistory store for notification.js
+const DB_VERSION = 7; // v7: source calendar days and sync metadata
 let db = null;
 let isDBReady = false;
 
@@ -60,6 +60,10 @@ async function initDB() {
                 { name: 'reminderDate' }
             ]);
             
+            // Keep third-party data separate from user-created holidays.
+            createStore('calendarSourceDays', 'date_bs', [{ name: 'bsYear' }]);
+            createStore('calendarSourceSync', 'bsYear');
+
             createStore('holidays', 'id', [
                 { name: 'date_bs' },
                 { name: 'type' }
@@ -365,6 +369,8 @@ class EnhancedDBManager {
 // Initialize enhanced database managers
 const enhancedNoteDB = new EnhancedDBManager('notes');
 const enhancedHolidayDB = new EnhancedDBManager('holidays');
+const enhancedCalendarSourceDB = new EnhancedDBManager('calendarSourceDays');
+const enhancedCalendarSyncDB = new EnhancedDBManager('calendarSourceSync');
 const enhancedIncomeDB = new EnhancedDBManager('income');
 const enhancedExpenseDB = new EnhancedDBManager('expenses');
 const enhancedShoppingDB = new EnhancedDBManager('shopping');

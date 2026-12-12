@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#4A90E2">
     <title>Nepali Calendar 2000–2199 - Complete Manager</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.8">
+    <link rel="stylesheet" href="style.css?v=2.11">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='80'>📅</text></svg>">
 </head>
 <body>
@@ -153,7 +153,7 @@
                 
                 <!-- Yearly Holiday List -->
                 <div class="yearly-holiday-list" id="yearlyHolidayList">
-                    <h4>🎉 Yearly Holidays</h4>
+                    <h4>🎉 Yearly Holidays &amp; Festivals</h4>
                     <div id="yearlyHolidayContent"></div>
                 </div>
                 
@@ -178,7 +178,7 @@
                 
                 <!-- Monthly Holiday List -->
                 <div class="monthly-holiday-list" id="monthlyHolidayList">
-                    <h4>🎉 Monthly Holidays</h4>
+                    <h4>🎉 Monthly Holidays &amp; Festivals</h4>
                     <div id="monthlyHolidayContent"></div>
                 </div>
                 
@@ -195,7 +195,7 @@
                 
                 <!-- Weekly Holiday List -->
                 <div class="weekly-holiday-list" id="weeklyHolidayList">
-                    <h4>🎉 Weekly Holidays</h4>
+                    <h4>🎉 Weekly Holidays &amp; Festivals</h4>
                     <div id="weeklyHolidayContent"></div>
                 </div>
                 
@@ -1113,6 +1113,18 @@
                     </label>
                 </div>
 
+                <section class="calendar-sync" aria-labelledby="calendarSyncHeading">
+                    <h3 id="calendarSyncHeading">🌙 Sync tithi, festivals &amp; holiday flags</h3>
+                    <p>Choose a BS year and sync while online. Data is saved in this browser for offline use. Existing personal holidays are not changed. An orange outline marks a source holiday flag; tap a date for details.</p>
+                    <div class="calendar-sync-controls">
+                        <label for="calendarSyncYear">BS year</label>
+                        <input id="calendarSyncYear" type="number" min="2000" max="2199" inputmode="numeric">
+                        <button type="button" id="calendarSyncButton">Sync year</button>
+                    </div>
+                    <p id="calendarSyncStatus" role="status" aria-live="polite">Not synced yet.</p>
+                    <p class="calendar-sync-source">Source: <a href="https://github.com/S4NKALP/nepali-calendar-api" target="_blank" rel="noopener noreferrer">S4NKALP/nepali-calendar-api</a>, a daily-updated copy of nepalicalendar.rat32.com. This is not an official Government of Nepal publication. Always confirm public holidays against the Nepal Gazette / Ministry of Home Affairs notice before using them for payroll, filings or deadlines. Source holiday flags can include Saturdays and local-only observances; local festivals are shown as festival text.</p>
+                </section>
+
                 <!-- Holiday Management -->
                 <div class="setting-section">
                     <h3>🎉 Holiday Management</h3>
@@ -1328,6 +1340,7 @@
     <script src="medicine-tracker.js"></script>
     <script src="nepali-date-picker.js"></script>
     <script src="date-tools.js"></script>
+    <script src="calendar-sync.js"></script>
     <script src="app.js"></script>
     <script src="notification.js"></script>
     
