@@ -3,18 +3,19 @@
  * Handles missing files gracefully
  */
 
-const CACHE_NAME = 'nepali-calendar-v2.8';
+const CACHE_NAME = 'nepali-calendar-v2.11';
 
 // Files to cache (relative paths)
 const urlsToCache = [
     './',
     './index.html',
-    './style.css?v=2.8',
+    './style.css?v=2.11',
     './app.js',
     './db.js',
     './conversion.js',
     './nepali-date-picker.js',
     './date-tools.js',
+    './calendar-sync.js',
     './charts.js',
     './budget.js',
     './insurance.js',

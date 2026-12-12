@@ -1808,6 +1808,8 @@ async function displayMonthlyHolidays() {
 
         // Get all holidays
         const allHolidays = await enhancedHolidayDB.getAll();
+        const sourceDays = await getSourceCalendarYear(currentBsYear);
+        allHolidays.push(...sourceDays.filter(day => day.festival).map(day => ({date_bs: day.date_bs, name: day.festival, type: day.holidayFlag ? 'Source flag · festival' : 'Source festival'})));
         
         // Normalize dates and filter holidays for current month
         const currentMonthHolidays = allHolidays.filter(holiday => {
@@ -1865,7 +1867,8 @@ async function renderYearView() {
             enhancedHolidayDB.getAll()
         ]);
 
-        const yearData = { allIncome, allExpenses, allNotes, allBills, allHolidays };
+        const sourceDays = await getSourceCalendarYear(currentBsYear);
+        const yearData = { allIncome, allExpenses, allNotes, allBills, allHolidays, sourceDays };
 
         const months = [
             { name: 'बैशाख', number: 1 }, { name: 'जेठ', number: 2 }, { name: 'असार', number: 3 },
@@ -1940,6 +1943,9 @@ function createYearMonthCard(month, year, today, yearData) {
         
         const isHoliday = yearData.allHolidays.some(h => h.date_bs === bsDateStr);
         if (isHoliday) dayEl.classList.add('holiday');
+        const sourceDay = yearData.sourceDays.find(item => item.date_bs === bsDateStr);
+        if (sourceDay?.holidayFlag) dayEl.classList.add('source-holiday');
+        if (sourceDay) dayEl.title = [sourceDay.tithi, sourceDay.festival, sourceDay.holidayFlag ? 'Source holiday flag (not official)' : ''].filter(Boolean).join(' · ');
         
         dayEl.onclick = (e) => {
             e.stopPropagation();
@@ -2061,6 +2067,8 @@ async function displayYearlyHolidays() {
 
         // Get all holidays for current year
         const allHolidays = await enhancedHolidayDB.getAll();
+        const sourceDays = await getSourceCalendarYear(currentBsYear);
+        allHolidays.push(...sourceDays.filter(day => day.festival).map(day => ({date_bs: day.date_bs, name: day.festival, type: day.holidayFlag ? 'Source flag · festival' : 'Source festival'})));
         
         // Filter holidays for current year
         const currentYearHolidays = allHolidays.filter(holiday => {
@@ -2177,6 +2185,8 @@ async function displayWeeklyHolidays() {
                     weeklyHolidays.push({...holiday, date_bs: bsDateStr});
                 });
             }
+            const sourceDay = await getSourceCalendarDay(bsDateStr);
+            if (sourceDay?.festival) weeklyHolidays.push({date_bs: bsDateStr, name: sourceDay.festival, type: sourceDay.holidayFlag ? 'Source flag · festival' : 'Source festival'});
         }
 
         if (weeklyHolidays.length === 0) {
@@ -2428,9 +2438,13 @@ async function renderWeekView() {
             
             const header = document.createElement('div');
             header.className = 'week-day-header';
+            const sourceDay = bs ? await getSourceCalendarDay(formatBsDate(bs.year, bs.month, bs.day)) : null;
+            if (sourceDay?.holidayFlag) header.classList.add('source-holiday');
             header.innerHTML = `
                 <div class="date-number">${bs ? bs.day : "—"}</div>
                 <div class="day-name">${bs ? getNepaliMonthName(bs.month).substring(0, 3) : ""}</div>
+                ${sourceDay?.tithi ? `<div class="source-tithi">${escapeHtml(sourceDay.tithi)}</div>` : ''}
+                ${sourceDay?.festival ? `<div class="source-festival">${escapeHtml(sourceDay.festival)}</div>` : ''}
             `;
             grid.appendChild(header);
         }
@@ -2532,6 +2546,7 @@ async function renderDayView() {
     `;
 
 
+    html += sourceDayHTML(dateData.sourceDay);
     if (dateData.holidays.length > 0) {
         html += `<div class="day-events-section"><h4 style="color: var(--danger-color);">🎉 Holidays</h4>`;
         dateData.holidays.forEach(holiday => {
@@ -2624,7 +2639,7 @@ async function renderDayView() {
     }
 
     if (dateData.income.length === 0 && dateData.expenses.length === 0 && 
-        dateData.bills.length === 0 && dateData.notes.length === 0 && dateData.holidays.length === 0) {
+        dateData.bills.length === 0 && dateData.notes.length === 0 && dateData.holidays.length === 0 && !dateData.sourceDay?.tithi && !dateData.sourceDay?.festival && !dateData.sourceDay?.holidayFlag) {
         html += `<div class="day-events-section">
             <p style="text-align: center; color: var(--text-secondary);">No events for this day</p>
         </div>`;
@@ -2934,7 +2949,21 @@ function createCalendarCell(day, isEmpty) {
  */
 async function loadCellData(cell, bsDateStr) {
     try {
-        const holidays = await enhancedHolidayDB.getByIndex('date_bs', bsDateStr);
+        const [holidays, sourceDay] = await Promise.all([enhancedHolidayDB.getByIndex('date_bs', bsDateStr), getSourceCalendarDay(bsDateStr)]);
+        if (sourceDay?.holidayFlag) cell.classList.add('source-holiday');
+        if (sourceDay?.tithi) {
+            const tithi = document.createElement('div');
+            tithi.className = 'source-tithi';
+            tithi.textContent = sourceDay.tithi;
+            cell.appendChild(tithi);
+        }
+        if (sourceDay?.festival) {
+            const festival = document.createElement('div');
+            festival.className = 'source-festival';
+            festival.textContent = sourceDay.festival;
+            festival.title = sourceDay.festival;
+            cell.appendChild(festival);
+        }
         if (holidays && holidays.length > 0) {
             // Add holiday class to the cell
             cell.classList.add('holiday');
@@ -2999,12 +3028,13 @@ async function loadCellData(cell, bsDateStr) {
 async function getDateData(bsDateStr) {
     try {
         // Get all data stores including holidays
-        const [allIncome, allExpenses, allNotes, allBills, allHolidays] = await Promise.all([
+        const [allIncome, allExpenses, allNotes, allBills, allHolidays, sourceDay] = await Promise.all([
             enhancedIncomeDB.getAll(),
             enhancedExpenseDB.getAll(),
             enhancedNoteDB.getAll(),
             enhancedBillDB.getAll(),
-            enhancedHolidayDB.getAll()
+            enhancedHolidayDB.getAll(),
+            getSourceCalendarDay(bsDateStr)
         ]);
         
         return {
@@ -3012,7 +3042,8 @@ async function getDateData(bsDateStr) {
             expenses: allExpenses.filter(item => item.date_bs === bsDateStr),
             notes: allNotes.filter(item => item.date_bs === bsDateStr),
             bills: allBills.filter(item => item.dueDate === bsDateStr),
-            holidays: allHolidays.filter(item => item.date_bs === bsDateStr)
+            holidays: allHolidays.filter(item => item.date_bs === bsDateStr),
+            sourceDay
         };
 
     } catch (error) {
@@ -3021,7 +3052,9 @@ async function getDateData(bsDateStr) {
             income: [],
             expenses: [],
             notes: [],
-            bills: []
+            bills: [],
+            holidays: [],
+            sourceDay: null
         };
     }
 }
@@ -3157,7 +3190,7 @@ async function openDateDrawer(bsDate, adDate) {
         const subscriptions = await enhancedSubscriptionDB.getAll();
         const subRenewals = subscriptions.filter(sub => sub.renewalDate === bsDate);
 
-        let html = `
+        let html = sourceDayHTML(data.sourceDay) + `
             <div class="drawer-section">
                 <h4>💰 Transactions</h4>
                 <button class="btn-primary" onclick="showIncomeExpenseForm('income', ${safeJsonStringify(bsDate)})">+ Income</button>
@@ -4475,6 +4508,8 @@ async function clearAllData() {
         
         // Clear all databases
         await enhancedHolidayDB.clear();
+        await enhancedCalendarSourceDB.clear();
+        await enhancedCalendarSyncDB.clear();
         await enhancedIncomeDB.clear();
         await enhancedExpenseDB.clear();
         await enhancedNoteDB.clear();
