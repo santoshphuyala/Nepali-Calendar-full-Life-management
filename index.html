@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#173d4d">
     <title>Nepali Calendar 2000–2199 - Complete Manager</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.17">
+    <link rel="stylesheet" href="style.css?v=2.18">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='80'>📅</text></svg>">
 </head>
 <body>
@@ -1296,28 +1296,12 @@
                             </div>
                     </div>
                     
-                    <section class="drive-backup" aria-labelledby="driveBackupHeading">
-                        <h4 id="driveBackupHeading">☁️ Google Drive backup</h4>
-                        <p>Create dated JSON snapshots in Google Drive’s private app data. They contain sensitive financial and personal data; Google can store them unencrypted by this app. Restore replaces existing data instead of adding duplicates. This includes the separate SMS parser database when present; restoring a snapshot without it clears existing SMS parser data. The main and SMS databases restore separately, so a failure can leave a partial restore. Close other app tabs before backing up or restoring.</p>
-                        <p>Requires Google Drive API enabled, an OAuth web client ID configured for this website’s exact HTTPS origin, and a Google account allowed by that project’s consent screen. Google sign-in may not work in the Android WebView; use the hosted website in a supported browser. <a href="https://console.cloud.google.com/" target="_blank" rel="noopener noreferrer">Google Cloud Console</a> · <a href="https://developers.google.com/identity/oauth2/web/guides/get-google-api-clientid" target="_blank" rel="noopener noreferrer">Setup instructions</a></p>
-                        <label for="driveClientId">Google OAuth web client ID</label>
-                        <input type="text" id="driveClientId" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com">
-                        <div class="drive-actions">
-                            <button type="button" id="driveConnectBtn" class="btn-secondary">Connect Google Drive</button>
-                            <button type="button" id="driveBackupBtn" class="btn-primary" disabled>Back up to Google Drive</button>
-                            <button type="button" id="driveListBtn" class="btn-secondary" disabled>Find Drive backups</button>
-                            <button type="button" id="driveDisconnectBtn" class="btn-secondary" disabled>Disconnect</button>
-                        </div>
-                        <p id="driveBackupStatus" role="status" aria-live="polite">Not connected. No data is sent until you connect and choose an action.</p>
-                        <div id="driveBackupList" aria-label="Google Drive backups"></div>
-                    </section>
-
                     <!-- Data Operations -->
                     <div class="data-operations">
                         <h4>⚙️ Data Operations</h4>
-                        <p>JSON backup is a local file. It includes the main app data and settings, but not the separate SMS parser database. Restore replaces current data; back up first.</p>
+                        <p>Share or save a JSON file using your device. It contains sensitive data, including main app data and settings, but not the separate SMS parser database. Restore replaces current data; back up first.</p>
                         <div class="button-group">
-                            <button class="btn-secondary" id="backupDataBtn">💾 Download JSON Backup</button>
+                            <button class="btn-secondary" id="backupDataBtn">💾 Share or save JSON backup</button>
                             <button class="btn-secondary" id="restoreDataBtn">🔄 Restore from Backup</button>
                             <input type="file" id="backupRestoreFile" accept=".json,application/json" hidden>
                             <button class="btn-danger" id="clearDataBtn">🗑️ Clear All Data</button>
@@ -1391,12 +1375,12 @@
     <script src="vehicle.js"></script>
     <script src="subscription.js"></script>
     <script src="custom.js"></script>
+    <script src="json-export.js"></script>
     <script src="import-export.js"></script>
     <script src="medicine-tracker.js"></script>
     <script src="nepali-date-picker.js"></script>
     <script src="date-tools.js"></script>
     <script src="calendar-sync.js"></script>
-    <script src="google-drive-backup.js"></script>
     <script src="app.js"></script>
     <script src="notification.js"></script>
     

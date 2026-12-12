@@ -877,7 +877,9 @@ async function exportMedicineData(type, format = 'json') {
         
         if (format === 'json') {
             const jsonStr = JSON.stringify(data, null, 2);
-            downloadFile(jsonStr, `medicine-data-${type}-${new Date().toISOString().split('T')[0]}.json`, 'application/json');
+            const result = await exportJsonFile(jsonStr, `medicine-data-${type}-${new Date().toISOString().split('T')[0]}.json`);
+            if (result !== 'cancelled') showNotification(jsonExportMessage(result), 'info');
+            return;
         } else if (format === 'excel' && typeof XLSX !== 'undefined') {
             const wb = XLSX.utils.book_new();
             
