@@ -4,7 +4,7 @@
   "private": true,
   "description": "Offline Nepali calendar and life manager",
   "scripts": {
-    "test": "node tests/calendar.test.js && node tests/calendar-sync.test.js && node tests/sync-persistence.test.js && node tests/security.test.js && node tests/sms-retry.test.js && node tests/vendor.test.js && node tests/backup-picker.test.js",
+    "test": "node tests/calendar.test.js && node tests/calendar-sync.test.js && node tests/sync-persistence.test.js && node tests/security.test.js && node tests/sms-retry.test.js && node tests/vendor.test.js && node tests/backup-picker.test.js && node tests/mobile-redesign.test.js && node tests/json-export.test.js",
     "build:web": "node scripts/build-web.js",
     "android:sync": "npm run build:web && cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"

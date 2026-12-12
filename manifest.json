@@ -1,22 +1,22 @@
 {
-  "name": "Nepali Calendar 2082–2092 Complete Manager",
+  "name": "Nepali Calendar 2000–2199 Complete Manager",
   "short_name": "Nepali Cal",
   "description": "Complete Nepali Calendar with Finance, Insurance, Vehicle, Subscription, and Custom Data Management",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
-  "background_color": "#F5F7FA",
-  "theme_color": "#4A90E2",
+  "background_color": "#f3f6f8",
+  "theme_color": "#173d4d",
   "orientation": "portrait-primary",
   "categories": ["productivity", "finance", "utilities"],
   "icons": [
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' fill='%234A90E2'/><text x='96' y='120' font-size='80' text-anchor='middle' fill='white'>📅</text></svg>",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' fill='%23173d4d'/><text x='96' y='120' font-size='80' text-anchor='middle' fill='white'>📅</text></svg>",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     },
     {
-      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%234A90E2'/><text x='256' y='320' font-size='200' text-anchor='middle' fill='white'>📅</text></svg>",
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%23173d4d'/><text x='256' y='320' font-size='200' text-anchor='middle' fill='white'>📅</text></svg>",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
@@ -28,7 +28,7 @@
   },
   "version": "2.0.0",
   "features": [
-    "Calendar (BS 2082-2092)",
+    "Calendar (BS 2000-2199)",
     "Income & Expense Tracking",
     "Budget Planning",
     "Bill Reminders",

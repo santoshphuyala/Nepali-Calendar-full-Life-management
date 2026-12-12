@@ -18,6 +18,8 @@
     
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="json-export.js"></script>
+    <link rel="stylesheet" href="json-export.css">
     <script src="conversion.js"></script>
     <script src="nepali-date-picker.js"></script>
     
@@ -3748,7 +3750,10 @@
                 if (format === 'excel') {
                     await exportAsExcel(exportData, `sms_parser_export_${timestamp}.xlsx`);
                 } else {
-                    await exportAsJSON(exportData, `sms_parser_export_${timestamp}.json`);
+                    const result = await exportAsJSON(exportData, `sms_parser_export_${timestamp}.json`);
+                    if (result === 'cancelled') return;
+                    showAlert(jsonExportMessage(result), 'info');
+                    return;
                 }
                 
                 showAlert(`✅ Export completed successfully! (${format.toUpperCase()})`, 'success');
@@ -3826,8 +3831,7 @@
         // Export as JSON
         async function exportAsJSON(data, filename) {
             const jsonString = JSON.stringify(data, null, 2);
-            const blob = new Blob([jsonString], { type: 'application/json' });
-            downloadFile(blob, filename);
+            return await exportJsonFile(jsonString, filename);
         }
         
         // Export as Excel

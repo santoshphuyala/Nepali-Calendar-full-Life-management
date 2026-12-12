@@ -343,3 +343,10 @@ In Settings, **Download JSON Backup** saves a local file, not a cloud copy. Keep
 The regular import option merges records and is not a full restore. Imports with linked records (such as vehicle services, medicines and custom items) are rejected to avoid connecting them to the wrong records; use a full JSON backup for those. Excel exports are for tabular exchange and do not preserve every nested value or relationship; use JSON snapshots for backup. Browser and Android app data are stored separately, so use backup/restore to transfer them.
 
 Holiday CSV imports validate the BS/AD pair before showing a preview. The repository’s older bundled 2082 and 2083 sample CSV files contain some inconsistent pairs and must be corrected against a trusted source before they can be imported.
+
+
+### Sharing and saving JSON
+
+JSON exports offer **Share file** and **Save file**. On Android, Share opens the system share sheet and Save opens the system document picker, where a location can be selected. Available targets depend on installed apps. Shared files contain sensitive information; only send them to trusted recipients. Android keeps temporary shared files in the app cache, which the system may later clear. On the web, file sharing and the save-location picker depend on browser support; otherwise Save starts a regular browser download.
+
+The Settings JSON backup covers the main app database and selected settings, but not the separate SMS parser database. Export SMS parser data separately. Restoring a full main backup replaces existing main data, rather than merging it.

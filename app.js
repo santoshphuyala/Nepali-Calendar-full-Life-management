@@ -1401,9 +1401,9 @@ function initializeEventListeners() {
     // Bills - with safe checks
     const addBillBtn = document.getElementById('addBillBtn');
     if (addBillBtn) addBillBtn.addEventListener('click', () => showBillForm());
-    document.querySelectorAll('#billsView .filter-btn').forEach(btn => {
+    document.querySelectorAll('#billsModule .filter-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            document.querySelectorAll('#billsView .filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#billsModule .filter-btn').forEach(b => b.classList.remove('active'));
             e.target.classList.add('active');
             renderBillsList();
         });
@@ -1416,9 +1416,9 @@ function initializeEventListeners() {
     // Insurance - with safe checks
     const addInsuranceBtn = document.getElementById('addInsuranceBtn');
     if (addInsuranceBtn) addInsuranceBtn.addEventListener('click', () => showInsuranceForm());
-    document.querySelectorAll('#insuranceView .filter-btn').forEach(btn => {
+    document.querySelectorAll('#insuranceModule .filter-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            document.querySelectorAll('#insuranceView .filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#insuranceModule .filter-btn').forEach(b => b.classList.remove('active'));
             e.target.classList.add('active');
             renderInsuranceList();
         });
@@ -1431,9 +1431,9 @@ function initializeEventListeners() {
     // Subscription - with safe checks
     const addSubscriptionBtn = document.getElementById('addSubscriptionBtn');
     if (addSubscriptionBtn) addSubscriptionBtn.addEventListener('click', () => showSubscriptionForm());
-    document.querySelectorAll('#subscriptionView .filter-btn').forEach(btn => {
+    document.querySelectorAll('#subscriptionsModule .filter-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            document.querySelectorAll('#subscriptionView .filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#subscriptionsModule .filter-btn').forEach(b => b.classList.remove('active'));
             e.target.classList.add('active');
             renderSubscriptionList();
         });
@@ -1446,9 +1446,9 @@ function initializeEventListeners() {
     // Shopping - with safe checks
     const addShoppingBtn = document.getElementById('addShoppingBtn');
     if (addShoppingBtn) addShoppingBtn.addEventListener('click', () => showShoppingForm());
-    document.querySelectorAll('#shoppingView .filter-btn').forEach(btn => {
+    document.querySelectorAll('#shoppingModule .filter-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            document.querySelectorAll('#shoppingView .filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('#shoppingModule .filter-btn').forEach(b => b.classList.remove('active'));
             e.target.classList.add('active');
             renderShoppingList();
         });
@@ -1578,20 +1578,24 @@ function initializeEventListeners() {
     const fab = document.getElementById('fab');
     if (fab) {
         const fabButton = fab.querySelector('.fab-button');
+        function setFabOpen(open) {
+            fab.classList.toggle('active', open);
+            if (fabButton) fabButton.setAttribute('aria-expanded', String(open));
+        }
         if (fabButton) {
-            fabButton.addEventListener('click', () => fab.classList.toggle('active'));
+            fabButton.addEventListener('click', () => setFabOpen(!fab.classList.contains('active')));
         }
 
         document.addEventListener('click', (e) => {
             if (!fab.contains(e.target)) {
-                fab.classList.remove('active');
+                setFabOpen(false);
             }
         });
 
         document.querySelectorAll('.fab-item').forEach(item => {
             item.addEventListener('click', (e) => {
                 const action = e.target.dataset.action;
-                fab.classList.remove('active');
+                setFabOpen(false);
                 handleFabAction(action);
             });
         });
@@ -1674,7 +1678,9 @@ async function switchView(viewName) {
     currentView = viewName;
     
     document.querySelectorAll('.nav-tab').forEach(tab => {
-        tab.classList.toggle('active', tab.dataset.view === viewName);
+        const active = tab.dataset.view === viewName;
+        tab.classList.toggle('active', active);
+        if (active) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
     });
 
     document.querySelectorAll('.view').forEach(view => {
@@ -1691,6 +1697,8 @@ async function switchView(viewName) {
         case 'tracker':
             renderTrackerList();
             renderRecurringList();
+            updateMonthlySummary();
+            updateBudgetOverview(currentBsYear, currentBsMonth);
             updateSMSProcessButton();
             break;
         case 'budget':
@@ -1709,8 +1717,12 @@ async function switchView(viewName) {
             renderInsuranceList();
             renderInsuranceStats();
             break;
+        case 'financial':
+            await refreshFinancialModule(document.querySelector('#financialView .module-tab.active')?.dataset.module || 'bills');
+            break;
         case 'assets':
-            await renderInsuranceList(); 
+            await renderInsuranceList();
+            await renderInsuranceStats();
             if (typeof initializeVehicleModule === 'function') {
                 await initializeVehicleModule(); 
             }
@@ -3152,8 +3164,9 @@ async function getMonthlyTransactions(year, month) {
 async function updateMonthlySummary() {
     try {
         const monthData = await getMonthData(currentBsYear, currentBsMonth);
-        const income = monthData.income.reduce((sum, item) => sum + parseFloat(item.amount || 0), 0);
-        const expense = monthData.expenses.reduce((sum, item) => sum + parseFloat(item.amount || 0), 0);
+        const toNpr = item => convertCurrency(Number(item.amount) || 0, item.currency || 'NPR', 'NPR');
+        const income = monthData.income.reduce((sum, item) => sum + toNpr(item), 0);
+        const expense = monthData.expenses.reduce((sum, item) => sum + toNpr(item), 0);
         const savings = income - expense;
 
         const budgets = await getMonthBudget(currentBsYear, currentBsMonth);
@@ -3162,6 +3175,10 @@ async function updateMonthlySummary() {
 
         document.getElementById('monthlyIncome').textContent = `Rs. ${income.toLocaleString()}`;
         document.getElementById('monthlyExpense').textContent = `Rs. ${expense.toLocaleString()}`;
+        const trackerIncome = document.getElementById('trackerMonthlyIncome');
+        const trackerExpense = document.getElementById('trackerMonthlyExpense');
+        if (trackerIncome) trackerIncome.textContent = `Rs. ${income.toLocaleString()}`;
+        if (trackerExpense) trackerExpense.textContent = `Rs. ${expense.toLocaleString()}`;
         document.getElementById('monthlySavings').textContent = `Rs. ${savings.toLocaleString()}`;
         document.getElementById('budgetRemaining').textContent = `Rs. ${budgetRemaining.toLocaleString()}`;
     } catch (error) {
@@ -4281,7 +4298,7 @@ function showShoppingForm(item = null) {
 
 async function renderShoppingList() {
     const list = document.getElementById('shoppingList');
-    const activeFilter = document.querySelector('#shoppingView .filter-btn.active');
+    const activeFilter = document.querySelector('#shoppingModule .filter-btn.active');
     const filter = activeFilter ? activeFilter.dataset.filter : 'pending';
 
     const allItems = await shoppingDB.getAll();
@@ -5915,6 +5932,11 @@ document.addEventListener('click', function(e) {
         console.warn('Finance Tracker: element not found →', module + 'Module');
     }
 
+    if (module === 'budget') {
+        updateBudgetOverview(currentBsYear, currentBsMonth);
+        renderBudgetCategories(currentBsYear, currentBsMonth);
+        renderBudgetChart(currentBsYear, currentBsMonth);
+    }
     // Refresh SMS list whenever that tab is opened
     if (module === 'smsParser') {
         updateRecentSMSTransactions();
@@ -6060,3 +6082,47 @@ if (typeof buyMedicine === 'function') window.buyMedicine = buyMedicine;
 if (typeof checkLowStockMedicines === 'function') window.checkLowStockMedicines = checkLowStockMedicines;
 
 // ... (rest of the code remains the same)
+
+// Scoped tabs for the Financial and Asset views. Other views have their own
+// handlers; keeping these scoped prevents cross-view module collisions.
+document.addEventListener('click', async (event) => {
+    const tab = event.target.closest('.module-tab');
+    if (!tab) return;
+    const view = tab.closest('#financialView, #assetsView');
+    if (!view) return;
+    const selector = view.id === 'financialView' ? '.financial-module' : '.asset-module';
+    const target = document.getElementById(tab.dataset.module + 'Module');
+    if (target && !view.contains(target)) return;
+    if (!target) return;
+    view.querySelectorAll('.module-tab').forEach(button => {
+        const active = button === tab;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+    });
+    view.querySelectorAll(selector).forEach(module => module.classList.toggle('active', module === target));
+    try {
+        if (view.id === 'financialView') await refreshFinancialModule(tab.dataset.module);
+        else if (tab.dataset.module === 'insurance') await renderInsuranceList();
+        else if (tab.dataset.module === 'vehicles') await initializeVehicleModule();
+    } catch (error) { console.error('Unable to refresh module:', error); }
+});
+
+// Expose selected module state to assistive technology in every section.
+function updateModuleTabAccessibility(group) {
+    group.querySelectorAll('.module-tab').forEach(tab => tab.setAttribute('aria-pressed', String(tab.classList.contains('active'))));
+}
+document.querySelectorAll('.module-tabs').forEach(updateModuleTabAccessibility);
+document.addEventListener('click', event => {
+    const tab = event.target.closest('.module-tab');
+    if (tab) { const group = tab.closest('.module-tabs'); if (group) updateModuleTabAccessibility(group); }
+});
+
+async function refreshFinancialModule(module) {
+    switch (module) {
+        case 'bills': await renderBillsList(); await renderUpcomingBillsList(); break;
+        case 'goals': await renderGoalsGrid(); break;
+        case 'subscriptions': await renderSubscriptionList(); break;
+        case 'shopping': await renderShoppingList(); break;
+        case 'custom': await renderCustomTypes(); break;
+    }
+}

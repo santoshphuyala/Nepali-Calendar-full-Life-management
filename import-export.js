@@ -576,8 +576,8 @@ async function exportData(module, format = 'json') {
         const payload = { exportDate: new Date().toISOString(), version: '2.0.0', module, data };
         
         if (format === 'json') {
-            downloadFile(JSON.stringify(payload, null, 2), `${module}_export.json`);
-            showNotification(`✅ ${module} exported successfully`, 'success');
+            const result = await exportJsonFile(JSON.stringify(payload, null, 2), `${module}_export.json`);
+            if (result !== 'cancelled') showNotification(jsonExportMessage(result), 'info');
         } else if (format === 'excel') {
             if (typeof XLSX === 'undefined') throw new Error("Excel library (SheetJS) is not loaded.");
             
@@ -666,8 +666,8 @@ async function exportMedicineData(scope, format = 'json') {
         const payload = { exportDate: new Date().toISOString(), version: '2.0.0', scope, data };
         
         if (format === 'json') {
-            downloadFile(JSON.stringify(payload, null, 2), `medicine_${scope}_export.json`);
-            showNotification(`✅ Medicine data (${scope}) exported`, 'success');
+            const result = await exportJsonFile(JSON.stringify(payload, null, 2), `medicine_${scope}_export.json`);
+            if (result !== 'cancelled') showNotification(jsonExportMessage(result), 'info');
         } else if (format === 'excel') {
             if (typeof XLSX === 'undefined') throw new Error("Excel library is not loaded.");
             
@@ -709,8 +709,8 @@ async function exportCalendarData(scope) {
                 });
             }
         }
-        downloadFile(JSON.stringify({exportDate:new Date().toISOString(), version:'2.0.0', module:'calendar', scope, data}, null, 2), `calendar_${scope}.json`);
-        showNotification('✅ Calendar exported', 'success');
+        const result = await exportJsonFile(JSON.stringify({exportDate:new Date().toISOString(), version:'2.0.0', module:'calendar', scope, data}, null, 2), `calendar_${scope}.json`);
+        if (result !== 'cancelled') showNotification(jsonExportMessage(result), 'info');
     } catch (error) { showNotification('❌ Calendar export failed: ' + error.message, 'error'); }
 }
 async function importCalendarData(scope, fileInput) { await importModuleData(scope === 'holidays' || scope === 'events' ? scope : 'calendar', fileInput); }
@@ -720,8 +720,8 @@ async function exportTrackerData(scope) {
         const today = getCurrentNepaliDate(), month = formatBsDate(today.year, today.month, 1).slice(0, 7);
         const map = getDbMap(), data = {};
         for (const name of ['income','expenses']) data[name] = (await map[name].getAll()).filter(item => String(item.date_bs || '').startsWith(month + '/'));
-        downloadFile(JSON.stringify({exportDate:new Date().toISOString(), version:'2.0.0', module:'finance', scope, data}, null, 2), `tracker_${month.replace('/', '-')}.json`);
-        showNotification('✅ Current BS month exported', 'success');
+        const result = await exportJsonFile(JSON.stringify({exportDate:new Date().toISOString(), version:'2.0.0', module:'finance', scope, data}, null, 2), `tracker_${month.replace('/', '-')}.json`);
+        if (result !== 'cancelled') showNotification(jsonExportMessage(result), 'info');
     } catch (error) { showNotification('❌ Tracker export failed: ' + error.message, 'error'); }
 }
 async function importTrackerData(scope, fileInput) { await importModuleData(scope === 'complete' ? 'finance' : scope, fileInput); }
@@ -790,8 +790,8 @@ async function exportAllData(format = 'json') {
         const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
         
         if (format === 'json') {
-            downloadFile(JSON.stringify(allData, null, 2), `nepali_calendar_backup_${timestamp}.json`);
-            showNotification('✅ JSON Backup completed successfully', 'success');
+            const result = await exportJsonFile(JSON.stringify(allData, null, 2), `nepali_calendar_backup_${timestamp}.json`);
+            if (result !== 'cancelled') showNotification(jsonExportMessage(result), 'info');
         } else if (format === 'excel') {
             if (typeof XLSX === 'undefined') throw new Error("Excel library is not loaded.");
             
@@ -881,8 +881,8 @@ async function restoreFullBackup(snapshot) {
 async function backupData() {
     try {
         const snapshot = await createFullBackup();
-        downloadFile(JSON.stringify(snapshot, null, 2), `nepali_calendar_backup_${new Date().toISOString().slice(0,10)}.json`);
-        showNotification('✅ Backup downloaded. Keep it somewhere safe.', 'success');
+        const result = await exportJsonFile(JSON.stringify(snapshot, null, 2), `nepali_calendar_backup_${new Date().toISOString().slice(0,10)}.json`);
+        if (result !== 'cancelled') showNotification(jsonExportMessage(result), 'info');
     } catch (error) { showNotification('❌ Backup failed: ' + error.message, 'error'); }
 }
 function restoreData() {
