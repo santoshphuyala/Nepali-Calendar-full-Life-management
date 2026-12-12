@@ -6980,3 +6980,13 @@ html body .date-tools.date-tools #dateToolResult:empty { display: none; }
     .modal-content, .drawer-content { max-width: 100%; }
 }
 .week-day-header .source-tithi, .week-day-header .source-festival { color: #fff; }
+
+/* Date calendar toggle stays touch friendly alongside either date input. */
+input[data-no-bs-picker][hidden], input[data-nepali-picker][hidden] { display: none !important; }
+.date-calendar-toggle {
+    display: inline-block; margin: .4rem 0; padding: .5rem .75rem;
+    min-height: 40px; border: 1px solid var(--border-color); border-radius: 8px;
+    background: var(--card-bg); color: var(--text-primary); font: inherit;
+    font-size: .85rem; font-weight: 700; cursor: pointer;
+}
+.date-calendar-toggle:focus-visible { outline: 3px solid var(--primary-color); outline-offset: 2px; }

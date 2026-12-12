@@ -31,8 +31,8 @@ function calculateBsAge(birth, asOf) {
     function run(fn) { try { output.textContent = fn(); } catch (e) { output.textContent = e.message; } }
     const today = getCurrentNepaliDate();
     get('ageAsOfDate').value = formatBsDate(today.year, today.month, today.day);
-    get('toolBsToAd').onclick = () => run(() => { const a = bsToAd(...parse(get('toolBsDate').value, '/')); get('toolAdDate').value = formatAdDate(a.year,a.month,a.day); return 'Converted to AD.'; });
-    get('toolAdToBs').onclick = () => run(() => { const b = adToBs(...parse(get('toolAdDate').value, '-')); get('toolBsDate').value = formatBsDate(b.year,b.month,b.day); return 'Converted to BS.'; });
+    get('toolBsToAd').onclick = () => run(() => { const a = bsToAd(...parse(get('toolBsDate').value, '/')); get('toolAdDate').value = formatAdDate(a.year,a.month,a.day); get('toolAdDate').dispatchEvent(new Event('change', {bubbles:true})); return 'Converted to AD.'; });
+    get('toolAdToBs').onclick = () => run(() => { const b = adToBs(...parse(get('toolAdDate').value, '-')); get('toolBsDate').value = formatBsDate(b.year,b.month,b.day); get('toolBsDate').dispatchEvent(new Event('change', {bubbles:true})); return 'Converted to BS.'; });
     get('calculateAge').onclick = () => run(() => {
         const [y,m,d] = parse(get('ageBirthDate').value, '/');
         const [ey,em,ed] = parse(get('ageAsOfDate').value, '/');

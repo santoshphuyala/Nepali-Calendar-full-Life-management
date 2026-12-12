@@ -27,6 +27,7 @@ class NepaliDatePicker {
         this.createDatePicker();
         this.bindEvents();
         this.syncFromInput();
+        if (this.options.format !== 'YYYY/MM') this.addCalendarToggle();
     }
     
     createDatePicker() {
@@ -395,8 +396,81 @@ class NepaliDatePicker {
         }, opts);
     }
     
+    addCalendarToggle() {
+        const bs = this.input;
+        const ad = document.createElement('input');
+        ad.type = 'date';
+        ad.className = bs.className;
+        ad.dataset.noBsPicker = 'true';
+        ad.hidden = true;
+        const first = bsToAd(BS_MIN_YEAR, 1, 1);
+        ad.min = formatAdDate(first.year, first.month, first.day);
+        const last = bsToAd(BS_MAX_YEAR, 12, getDaysInBSMonth(BS_MAX_YEAR, 12));
+        ad.max = formatAdDate(last.year, last.month, last.day);
+        ad.setAttribute('aria-label', (bs.getAttribute('aria-label') || bs.labels?.[0]?.textContent || 'Date') + ' (AD)');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'date-calendar-toggle';
+        button.textContent = 'Switch to AD';
+        button.setAttribute('aria-label', 'Switch date input to AD calendar');
+        bs.insertAdjacentElement('afterend', ad);
+        ad.insertAdjacentElement('afterend', button);
+        const required = bs.required;
+        const opts = {signal: this.listeners.signal};
+        const toAd = () => {
+            if (!bs.value.trim()) { ad.value = ''; return true; }
+            const match = bs.value.trim().match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+            if (!match || !isValidBsDate(+match[1], +match[2], +match[3])) return false;
+            const date = bsToAd(+match[1], +match[2], +match[3]);
+            ad.value = formatAdDate(date.year, date.month, date.day);
+            return true;
+        };
+        const validateBs = () => {
+            if (!bs.value.trim()) { bs.setCustomValidity(''); return; }
+            const m = bs.value.trim().match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+            bs.setCustomValidity(m && isValidBsDate(+m[1], +m[2], +m[3]) ? '' : 'Enter a valid BS date (2000–2199).');
+        };
+        bs.addEventListener('input', validateBs, opts);
+        bs.addEventListener('change', () => { validateBs(); toAd(); }, opts);
+        ad.addEventListener('change', () => {
+            if (!ad.value) { ad.setCustomValidity(''); bs.value = ''; }
+            else {
+                try {
+                    const date = adToBs(...ad.value.split('-').map(Number));
+                    bs.value = formatBsDate(date.year, date.month, date.day);
+                    ad.setCustomValidity('');
+                } catch (_) {
+                    ad.setCustomValidity('Date is outside the supported BS range.');
+                    ad.reportValidity();
+                    return;
+                }
+            }
+            bs.dispatchEvent(new Event('change', {bubbles:true}));
+        }, opts);
+        button.addEventListener('click', () => {
+            if (ad.hidden) {
+                if (!toAd()) { bs.setCustomValidity('Enter a valid BS date before switching.'); bs.reportValidity(); return; }
+                bs.setCustomValidity(''); this.close();
+                bs.hidden = true; bs.required = false;
+                ad.hidden = false; ad.required = required;
+                button.textContent = 'Switch to BS';
+                button.setAttribute('aria-label', 'Switch date input to BS calendar');
+            } else {
+                if (ad.value && !ad.checkValidity()) { ad.reportValidity(); return; }
+                ad.hidden = true; ad.required = false;
+                bs.hidden = false; bs.required = required;
+                button.textContent = 'Switch to AD';
+                button.setAttribute('aria-label', 'Switch date input to AD calendar');
+            }
+        }, opts);
+        this.adToggleInput = ad;
+        this.toggleButton = button;
+    }
+
     destroy() {
         if (this.listeners) this.listeners.abort();
+        if (this.adToggleInput) this.adToggleInput.remove();
+        if (this.toggleButton) this.toggleButton.remove();
         if (this.picker && this.picker.parentNode) {
             this.picker.parentNode.removeChild(this.picker);
         }
@@ -436,7 +510,7 @@ window.initNepaliDatePickers = initNepaliDatePickers;
 // Existing medicine and holiday records use ISO AD dates. Present a BS picker while
 // retaining the original input and its ISO value for existing save/load logic.
 function attachBsPickerToAdInput(input) {
-    if (input.dataset.bsAdapter) return;
+    if (input.dataset.bsAdapter || input.hasAttribute('data-no-bs-picker')) return;
     input.dataset.bsAdapter = 'true';
     const proxy = document.createElement('input');
     proxy.type = 'text';
@@ -448,9 +522,13 @@ function attachBsPickerToAdInput(input) {
     input.style.display = 'none';
     input.insertAdjacentElement('afterend', proxy);
     function fromAd() {
-        if (!input.value) { proxy.value = ''; proxy.setCustomValidity(''); return; }
-        try { const b = adToBs(...input.value.split('-').map(Number)); proxy.value = formatBsDate(b.year,b.month,b.day); proxy.setCustomValidity(''); }
-        catch (_) { proxy.value = ''; proxy.setCustomValidity('Date is outside the supported BS range'); }
+        if (!input.value) { proxy.value = ''; if (proxy._nepaliPicker?.adToggleInput) proxy._nepaliPicker.adToggleInput.value = ''; proxy.setCustomValidity(''); return; }
+        try {
+            const b = adToBs(...input.value.split('-').map(Number));
+            proxy.value = formatBsDate(b.year,b.month,b.day);
+            if (proxy._nepaliPicker?.adToggleInput) proxy._nepaliPicker.adToggleInput.value = input.value;
+            proxy.setCustomValidity('');
+        } catch (_) { proxy.value = ''; proxy.setCustomValidity('Date is outside the supported BS range'); }
     }
     proxy.addEventListener('change', () => {
         if (!proxy.value.trim()) { proxy.setCustomValidity(''); input.value = ''; input.dispatchEvent(new Event('change', {bubbles:true})); return; }
@@ -471,7 +549,7 @@ function initAdDateAdapters(root = document) {
 }
 initAdDateAdapters();
 new MutationObserver(records => records.forEach(record => {
-    record.addedNodes.forEach(node => { if (node.nodeType === 1) initAdDateAdapters(node); });
+    record.addedNodes.forEach(node => { if (node.nodeType === 1) { initAdDateAdapters(node); initNepaliDatePickers(); } });
     record.removedNodes.forEach(node => {
         if (node.nodeType !== 1 || node.isConnected) return;
         const inputs = [...(node.matches('input') ? [node] : []), ...node.querySelectorAll('input')];
