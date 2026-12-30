@@ -122,8 +122,29 @@ const NotificationManager = (() => {
             unread > 0 ? navigator.setAppBadge(unread) : navigator.clearAppBadge();
     }
 
-    /* ── Browser notification ───────────────────────────────────────────── */
+    /* ── Browser / Android notification ─────────────────────────────────── */
+
+    // Android native bridge (Capacitor). Reminders are posted through a small
+    // native plugin so they appear with full content on the LOCK SCREEN
+    // (VISIBILITY_PUBLIC), and a daily AlarmManager job keeps today's BS + AD
+    // date on the lock screen even when the app is not running.
+    function _native() {
+        const cap = window.Capacitor;
+        return (cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform()
+                && typeof cap.nativePromise === 'function') ? cap : null;
+    }
+
+    async function _ensureNativePerm() {
+        const cap = _native();
+        if (!cap) return false;
+        try {
+            const res = await cap.nativePromise('LockScreenNotification', 'requestPermission', {});
+            return !!(res && res.granted);
+        } catch (e) { console.warn('[NotifMgr] native permission failed:', e); return false; }
+    }
+
     async function _ensurePerm() {
+        if (_native()) return _ensureNativePerm();   // Android: native POST_NOTIFICATIONS prompt
         if (!('Notification' in window)) return false;
         if (Notification.permission === 'granted') return true;
         if (Notification.permission === 'denied')  return false;
@@ -132,13 +153,29 @@ const NotificationManager = (() => {
         return (await Notification.requestPermission()) === 'granted';
     }
 
+    function _svgIcon(inner) {
+        return 'data:image/svg+xml;charset=utf-8,' +
+            encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>${inner}</svg>`);
+    }
+
+    function _fireNative({ id, title, body, requireInteraction = false }) {
+        const cap = _native();
+        if (!cap) return;
+        cap.nativePromise('LockScreenNotification', 'showReminder',
+                { id: String(id), title: String(title), body: String(body), urgent: !!requireInteraction })
+            .catch(e => console.warn('[NotifMgr] native notify failed:', e));
+    }
+
     async function _fireBrowser({ id, title, body, type, requireInteraction = false, clickView = null }) {
         if (!(await _ensurePerm())) return;
         const t = NOTIF_TYPES[type] || NOTIF_TYPES.NOTE;
+        // The Android WebView cannot render web Notifications — post natively
+        // so the reminder is visible on the lock screen.
+        if (_native()) { _fireNative({ id, title, body, requireInteraction }); return; }
         const n = new Notification(title, {
             body,
-            icon:  `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='85'>${escapeHtml(encodeURIComponent(t.icon))}</text></svg>`,
-            badge: `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='${escapeHtml(encodeURIComponent(t.color))}'/></svg>`,
+            icon:  _svgIcon(`<text y='80' font-size='85'>${t.icon}</text>`),
+            badge: _svgIcon(`<circle cx='50' cy='50' r='50' fill='${t.color}'/>`),
             tag: id, requireInteraction,
         });
         n.onclick = () => {
@@ -148,6 +185,58 @@ const NotificationManager = (() => {
             n.close();
         };
         if (!requireInteraction) setTimeout(() => n.close(), 8000);
+    }
+
+    /* ── Android lock screen: today's date (BS + AD) ─────────────────────── */
+    function _todayAdString() {
+        return new Date().toLocaleDateString('en-US',
+            { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    /** Push today's BS + AD date to the lock screen (Android only). */
+    async function updateLockScreenDate() {
+        const cap = _native();
+        if (!cap) return false;
+        try {
+            const t = getCurrentNepaliDate();
+            const res = await cap.nativePromise('LockScreenNotification', 'showToday', {
+                bsDate:    formatBsDate(t.year, t.month, t.day),
+                monthName: getNepaliMonthName(t.month),
+                adDate:    _todayAdString(),
+            });
+            return !(res && res.skipped);
+        } catch (e) { console.warn('[NotifMgr] lock screen date failed:', e); return false; }
+    }
+
+    /**
+     * Schedule the native daily alarm (default 8:00) that shows today's
+     * BS + AD date on the lock screen. The full BS calendar table is handed
+     * to Android so the alarm can compute the BS date itself, even when the
+     * app has been killed or the device rebooted.
+     */
+    async function scheduleNativeDailyReminder(hour = 8, minute = 0) {
+        const cap = _native();
+        if (!cap) return false;
+        try {
+            await cap.nativePromise('LockScreenNotification', 'scheduleDaily', {
+                hour, minute,
+                bsCalendarData: JSON.stringify(BS_CALENDAR_DATA),
+            });
+            return true;
+        } catch (e) { console.warn('[NotifMgr] scheduleDaily failed:', e); return false; }
+    }
+
+    /**
+     * Plain one-shot notification helper (used by insurance.js and other
+     * modules). Adds an inbox entry and fires a browser/native notification.
+     */
+    function showNotification(title, body, type = 'NOTE') {
+        const text = String(title ?? ''), desc = String(body ?? '');
+        const key  = NOTIF_TYPES[type] ? type : 'NOTE';
+        const id   = `manual_${Date.now()}`;
+        _addToInbox({ id, title: text, body: desc, type: key, daysBefore: null, itemName: text });
+        _fireBrowser({ id, title: text, body: desc, type: key });
+        return id;
     }
 
     /* ── Core dispatcher ────────────────────────────────────────────────── */
@@ -884,6 +973,8 @@ const NotificationManager = (() => {
 
     async function runAllChecks() {
         _save(SK.LAST_CHECK, new Date().toISOString());
+        // Keep the lock-screen "today" card (BS + AD) fresh while the app is open
+        updateLockScreenDate();
         await _checkInsurance();
         await _checkBills();
         await _checkSubscriptions();
@@ -901,6 +992,7 @@ const NotificationManager = (() => {
     function _scheduleDailyCheck() {
         // Clear existing timer if it exists
         if (dailyTimerId) {
+            clearTimeout(dailyTimerId);   // id may come from setTimeout or setInterval
             clearInterval(dailyTimerId);
             dailyTimerId = null;
             console.log('🧹 Cleared previous daily timer');
@@ -929,14 +1021,23 @@ const NotificationManager = (() => {
 
     function init() {
         console.log('🔔 Notification Manager initializing...');
-        
-        // Initialize notification system
+
+        _injectStyles();
         _injectBell();
-        _loadPersistedNotifications();
-        _updateBadge();
-        
+
+        // Restore the badge from the persisted inbox (the inbox already lives
+        // in localStorage and is loaded lazily).
+        updateBadge();
+
         _scheduleDailyCheck();
-        
+
+        // Android: refresh the lock-screen "today" card (BS + AD) and make
+        // sure the daily 8:00 alarm is scheduled — it survives app restarts.
+        if (_native()) {
+            updateLockScreenDate();
+            scheduleNativeDailyReminder();
+        }
+
         // Run initial check after a short delay
         setTimeout(() => runAllChecks(), 2000);
     }
@@ -944,9 +1045,10 @@ const NotificationManager = (() => {
     // Cleanup function to prevent memory leaks
     function cleanup() {
         console.log('🧹 Notification Manager cleanup...');
-        
+
         if (dailyTimerId) {
-            clearInterval(dailyTimerId);
+            clearTimeout(dailyTimerId);   // pending one-shot (next 8 AM)
+            clearInterval(dailyTimerId);  // or the running daily interval
             dailyTimerId = null;
             console.log('✅ Daily timer cleared');
         }
@@ -968,13 +1070,6 @@ const NotificationManager = (() => {
         bell.innerHTML = `🔔<span id="notifBadge" class="notif-badge" style="display:none"></span>`;
         bell.addEventListener('click', showNotificationCenter);
         header.appendChild(bell);
-    }
-
-    function init() {
-        _injectBell();
-        _injectStyles();
-        _scheduleDailyCheck();
-        updateBadge();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1299,6 +1394,16 @@ const NotificationManager = (() => {
         getInbox,
         updateBadge,
 
+        // Plain notifications + Android lock-screen bridge
+        showNotification,
+        updateLockScreenDate,
+        scheduleNativeDailyReminder,
+        requestNativePermission: _ensureNativePerm,
+        isNative: () => !!_native(),
+
+        // Cancel the daily scheduler timers (also used by tests)
+        cleanup,
+
         // Payment history
         recordPayment,
         notifyRenewal,
@@ -1318,6 +1423,8 @@ const NotificationManager = (() => {
 // SECTION 8 — AUTO-INIT
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Auto-init once the DOM is ready (script tag is synchronous in index.html,
+// so DOMContentLoaded always fires after this file is evaluated).
 document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => NotificationManager.init(), 1500);
 });

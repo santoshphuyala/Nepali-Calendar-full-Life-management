@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - arena/7ee13bc7-nepali-calendar-full-life-mana
+      - arena/bee93f0a-nepali-calendar-full-life-mana
+      - main
 
 permissions:
   contents: read
