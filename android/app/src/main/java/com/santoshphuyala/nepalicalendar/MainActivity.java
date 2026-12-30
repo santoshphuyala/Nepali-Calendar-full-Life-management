@@ -7,6 +7,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(JsonExportPlugin.class);
+        registerPlugin(LockScreenNotificationPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
